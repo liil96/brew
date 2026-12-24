@@ -1,17 +1,97 @@
 // Reminder timestamps belong to the saved brew, so they travel with the journal.
+// A saved preference is resolved once into an absolute deadline for each brew.
 const tasteDelays=[['30','30 minutes'],['60','1 hour'],['120','2 hours'],['evening','Evening · 7:00 PM']]
-function defaultDelay(){
- return tasteDelays.some(([v])=>v===localStorage.brewTasteDelay)?localStorage.brewTasteDelay:'60'
+const reminderStrings={
+ default:['Default For New Brews','الإعداد الافتراضي للتحضيرات الجديدة','Predeterminado Para Nuevas Preparaciones','Predefinito Per Nuove Preparazioni','Padrão Para Novos Preparos'],
+ custom:['Custom Delay','مدة مخصصة','Intervalo Personalizado','Intervallo Personalizzato','Intervalo Personalizado'],
+ clock:['Specific Time','وقت محدد','Hora Específica','Orario Specifico','Horário Específico'],
+ off:['Off For New Brews','إيقاف للتحضيرات الجديدة','Desactivar Para Nuevas Preparaciones','Disattiva Per Nuove Preparazioni','Desativar Para Novos Preparos'],
+ disabled:['New brews won’t have reminders. Existing reminders are unchanged.','لن تظهر تذكيرات للتحضيرات الجديدة. التذكيرات السابقة تبقى كما هي.','Sin recordatorios para nuevas preparaciones. Se mantienen los anteriores.','Nessun promemoria per le nuove preparazioni. Quelli esistenti restano attivi.','Sem lembretes para novos preparos. Os anteriores continuam ativos.'],
+ hours:['Hours','ساعات','Horas','Ore','Horas'], minutes:['Minutes','دقائق','Minutos','Minuti','Minutos'],
+ hour:['Hour','الساعة','Hora','Ora','Hora'], minute:['Minute','الدقيقة','Minuto','Minuto','Minuto'],
+ period:['AM / PM','صباحًا / مساءً','AM / PM','AM / PM','AM / PM'],
+ remind:['Remind Me','ذكّرني','Recordarme','Ricordamelo','Lembrar'],
+ snooze:['Snooze','تأجيل','Posponer','Rinvia','Adiar'],
+ preview:['If saved now','عند الحفظ الآن','Si guardas ahora','Salvando ora','Se salvar agora'],
+ next:['Reminder','التذكير','Recordatorio','Promemoria','Lembrete']
 }
-function tastingTime(delay,now=Date.now()){
- if(delay==='evening'){
+function reminderText(key){
+ const i=['en','ar','es','it','pt'].indexOf(document.documentElement.lang.split('-')[0])
+ return reminderStrings[key][i]||reminderStrings[key][0]
+}
+function defaultDelay(){
+ const mode=localStorage.brewTasteDelay
+ return [...tasteDelays.map(row=>row[0]),'custom','clock','off'].includes(mode)?mode:'60'
+}
+function reminderValue(mode){
+ const v=Number(localStorage['brewReminder_'+mode])
+ return Number.isInteger(v)&&v<1440&&(mode==='clock'?v>=0:v>0)?v:mode==='clock'?1140:45
+}
+function tastingTime(delay,now=Date.now(),value=reminderValue(delay)){
+ if(delay==='off')return null
+ if(delay==='evening'||delay==='clock'){
+  const minute=delay==='evening'?1140:value
   const at=new Date(now)
-  at.setHours(19,0,0,0)
+  at.setHours(Math.floor(minute/60),minute%60,0,0)
   if(at.getTime()<=now)at.setDate(at.getDate()+1)
   return at.getTime()
  }
- return now+([30,60,120].includes(Number(delay))?Number(delay):60)*60000
+ return now+(delay==='custom'?value:[30,60,120].includes(Number(delay))?Number(delay):60)*60000
 }
+function reminderPicker(kind,base=Date.now()){
+ const settings=kind==='default'
+ const mode=defaultDelay()==='off'&&!settings?'60':defaultDelay()
+ const values=[...tasteDelays,['custom',reminderText('custom')],['clock',reminderText('clock')]]
+ if(settings)values.push(['off',reminderText('off')])
+ const id=settings?'tasteDefault':'tasteDelay'
+ return '<div class="reminderPicker" style="margin:14px 0;min-width:0" data-kind="'+kind+'" data-base="'+base+'">'+
+ '<label style="display:block;margin:0"><span translate=no>'+reminderText(kind)+'</span><select id="'+id+'">'+options(values,mode)+'</select></label>'+
+ '<div class=reminderInputs>'+reminderInputs(mode)+'</div>'+
+ '<small translate=no aria-live=polite style="display:block;margin:9px 0 0;color:var(--secondary);line-height:1.45" id=tasteWhen>'+reminderPreview(kind,mode,base)+'</small></div>'
+}
+function reminderInputs(mode){
+ if(mode!=='clock'&&mode!=='custom')return ''
+ const clock=mode==='clock',v=reminderValue(mode),h=Math.floor(v/60)
+ function field(key,values,chosen){
+  return '<label style="display:block;margin:0;min-width:0;font-size:13px" translate=no>'+reminderText(key)+'<select style="appearance:auto;background-image:none;width:100%;padding:0 6px;text-align:center;min-width:0" data-unit="'+key+'">'+options(values,chosen)+'</select></label>'
+ }
+ const nums=(start,n)=>Array.from({length:n},(_,i)=>[start+i,String(start+i).padStart(2,'0')])
+ return '<div dir=ltr style="display:grid;grid-template-columns:repeat('+(clock?3:2)+',minmax(0,1fr));align-items:end;gap:8px;margin-top:12px">'+
+ field(clock?'hour':'hours',clock?nums(1,12):nums(0,24),clock?h%12||12:h)+
+ field(clock?'minute':'minutes',nums(0,60),v%60)+
+ (clock?field('period',[[0,'AM'],[720,'PM']],v>=720?720:0):'')+'</div>'
+}
+function reminderPreview(kind,mode,base,value){
+ if(mode==='off')return reminderText('disabled')
+ return reminderText(kind==='default'?'preview':'next')+' · '+esc(tastingClock(tastingTime(mode,base,value)))
+}
+function readReminder(root){
+ const mode=root.querySelector('select').value
+ const part=key=>Number(root.querySelector('[data-unit="'+key+'"]').value)
+ if(mode==='clock')return part('hour')%12*60+part('minute')+part('period')
+ if(mode==='custom')return part('hours')*60+part('minutes')
+}
+function selectedReminder(base=Date.now()){
+ const root=$('#tasteDelay').closest('.reminderPicker')
+ return tastingTime($('#tasteDelay').value,base,readReminder(root))
+}
+document.addEventListener('change',event=>{
+ const select=event.target,root=select.closest('.reminderPicker')
+ if(!root)return
+ const main=root.querySelector('select'),mode=main.value,kind=root.dataset.kind
+ if(main===select)root.querySelector('.reminderInputs').innerHTML=reminderInputs(mode)
+ let value=readReminder(root)
+ if(mode==='custom'&&value===0){
+  root.querySelector('[data-unit="minutes"]').value='1'
+  value=1
+ }
+ if(kind==='default'){
+  localStorage.brewTasteDelay=mode
+  if(value!=null)localStorage['brewReminder_'+mode]=String(value)
+ }
+ const base=kind==='remind'?Number(root.dataset.base):Date.now()
+ root.querySelector('#tasteWhen').innerHTML=reminderPreview(kind,mode,base,value)
+})
 function tastedByMe(x){
  return recipient(x)==='others'?num(x.drankMl)>0:recipient(x)==='me'||num(x.portion)>0
 }
@@ -27,10 +107,10 @@ function pendingTastings(){
 }
 function tastingClock(at){
  const date=new Date(at),time=clock12(date)
- return date.toDateString()===new Date().toDateString()?time:date.toLocaleDateString(brewLocale.locale(),{month:'short',day:'numeric'})+' · '+time
+ return date.toDateString()===new Date().toDateString()?time:date.toLocaleDateString(typeof brewLocale==='undefined'?undefined:brewLocale.locale(),{month:'short',day:'numeric'})+' · '+time
 }
 function tastingSettings(){
- return '<h3>Tasting reminders</h3><label>Default delay on this device<select id="tasteDefault">'+options(tasteDelays,defaultDelay())+'</select></label><p>Reminders appear in Brew while it’s open or when you return. No reminder is scheduled if you drank none of the brew.</p>'
+ return '<h3>Tasting reminders</h3>'+reminderPicker('default')+'<p>Reminders appear in Brew while it’s open or when you return. No reminder is scheduled if you drank none of the brew.</p>'
 }
 function updateTasteBadge(){
  const btn=$('nav button:nth-child(2)')
@@ -78,14 +158,9 @@ function finishTasting(x,patch){
  if(page===1||page===3||page===2&&!$('#bagForm'))render()
  else updateTasteBadge()
 }
-function tasteDelayPicker(label){
- return '<label>'+label+'<select id=tasteDelay>'+options(tasteDelays,defaultDelay())+'</select></label>'
-}
 function afterBrew(x){
- show('Brew saved', '<div class="tastePrompt">'+tasteSummary(x)+tasteDelayPicker('Remind me in')+'<small id=tasteWhen></small><button class=primary id=remindTaste>Remind me later</button><div class=row><button class=soft id=rateTaste>Rate now</button><button id=skipTaste>Skip tasting</button></div></div>')
- const when=()=>$('#tasteWhen').textContent='In Brew at '+tastingClock(tastingTime($('#tasteDelay').value,x.addedAt))+' or when you next open it.'
- when();$('#tasteDelay').onchange=when
- $('#remindTaste').onclick=()=>finishTasting(x,{tastingDue:tastingTime($('#tasteDelay').value,x.addedAt)})
+ show('Brew saved', '<div class="tastePrompt">'+tasteSummary(x)+reminderPicker('remind',x.addedAt)+'<button class=primary id=remindTaste>Remind me later</button><div class=row><button class=soft id=rateTaste>Rate now</button><button id=skipTaste>Skip tasting</button></div></div>')
+ $('#remindTaste').onclick=()=>finishTasting(x,{tastingDue:selectedReminder(x.addedAt)})
  $('#rateTaste').onclick=()=>openTasting(x.id)
  $('#skipTaste').onclick=()=>finishTasting(x,{tastingDue:null,tasteDraft:null})
 }
@@ -95,13 +170,13 @@ function openTasting(id){
  if(!x)return
  seenTastings.add(x.id+'-'+x.tastingDue)
  const model=Object.fromEntries(['brewRating','brewNotes','nextTime',...tastes].map(k=>[k,x.tasteDraft?.[k]??x[k]??null]))
- show('How was your coffee?', '<div class="detailSheet tasteForm">'+tasteSummary(x)+tastingFields(model)+tasteDelayPicker('Snooze for')+'<button id=skipTaste>Skip tasting</button></div><div class=detailActions><button class=soft id=snoozeTaste>Snooze</button><button class=primary id=saveTaste>Save tasting</button></div>')
+ show('How was your coffee?', '<div class="detailSheet tasteForm">'+tasteSummary(x)+tastingFields(model)+reminderPicker('snooze')+'<button id=skipTaste>Skip tasting</button></div><div class=detailActions><button class=soft id=snoozeTaste>Snooze</button><button class=primary id=saveTaste>Save tasting</button></div>')
  wireTastingFields(modal,model,()=>{})
  $('#saveTaste').onclick=()=>{
   if(!model.brewRating&&!model.brewNotes?.trim()&&!model.nextTime?.trim()&&!tastes.some(k=>model[k]))return alert('Add a rating, tasting note or flavour score first.')
   finishTasting(x,{...model,tasteDraft:null,tastingDue:null})
  }
- $('#snoozeTaste').onclick=()=>finishTasting(x,{tasteDraft:model,tastingDue:tastingTime($('#tasteDelay').value)})
+ $('#snoozeTaste').onclick=()=>finishTasting(x,{tasteDraft:model,tastingDue:selectedReminder()})
  $('#skipTaste').onclick=()=>finishTasting(x,{tastingDue:null,tasteDraft:null})
 }
 function checkTastings(){
