@@ -1,0 +1,144 @@
+.extra,.trends details{font-size:14px;color:var(--secondary);padding:12px 14px;border:1px solid var(--edge);border-radius:14px}
+.extra summary,.trends summary{cursor:pointer;color:var(--accent);font-size:15px;font-weight:600}
+.extra label{display:block;margin:12px 0}
+.extra .taste{display:grid;align-items:center;grid-template-columns:100px minmax(0,1fr) 16px;gap:9px}
+.taste input{appearance:auto;margin:0;padding:0;accent-color:var(--accent);height:30px}
+.radar,.restPlot{width:100%;height:auto;display:block;max-width:480px;margin:auto}
+.radar text,.restPlot text{fill:var(--secondary);font-size:13px}
+.radar text{text-anchor:middle}
+.radar tspan{fill:var(--accent)}
+.searchTools,.comparePick{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:8px;margin:12px 0}
+.comparePick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.searchTools input,.searchTools select,.comparePick select,.extra select,.trends select{min-width:0;width:100%;padding:12px;color:var(--text);background-color:var(--ink);font-size:15px;border-radius:12px}
+.searchTools select,.comparePick select,.extra select,.trends select{padding-right:32px}
+.diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:10px 8px;border-top:1px solid var(--edge)}
+.detailSheet .diff small{grid-column:1/-1;margin:0;font-size:13px}
+.diff.changed{background:var(--soft);color:var(--accent)}
+.calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}
+.calendarGrid button{display:block;padding:6px 0}
+.calendarGrid small{display:block;color:var(--accent);height:14px}
+.calendarGrid [aria-pressed=true]{background:var(--soft);outline:1px solid var(--accent)}
+.quick{margin-bottom:12px;max-width:100%;overflow-wrap:anywhere}
+.quick svg{width:17px;flex:none}
+.bagHint{display:block;color:var(--accent);margin-top:8px;font-size:13px}
+.ranges[role=tablist]{overflow:auto}
+.ranges[role=tablist] button{min-width:0;font-size:13px}
+.lot{padding:8px 0}
+.trends{margin-top:14px}
+.trends h3{font-size:16px;margin-top:22px}
+.bars{max-height:310px;overflow:auto}
+.rank{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:10px 0;font-size:14px;overflow-wrap:anywhere}
+.rank small{display:block;color:var(--secondary)}
+.rank i{display:block;height:5px;background:var(--accent);border-radius:4px;grid-column:1/-1}
+.rank b{color:var(--accent)}
+#cloudStatus{font-size:14px;color:var(--secondary)}
+#next[hidden],#doseFields[hidden]{display:none}
+
+/* Liquid surfaces follow the selected coffee journal palette. */
+:root{--glint:#ffffff21;--depth:#0003;--lens:blur(24px) saturate(155%)}
+body{min-height:100dvh;isolation:isolate}
+body:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:
+ radial-gradient(ellipse 72% 57% at 100% 19%,color-mix(in srgb,var(--accent) 21%,transparent),transparent),
+ radial-gradient(ellipse 65% 54% at -6% 74%,color-mix(in srgb,var(--accent) 15%,transparent),transparent),
+ linear-gradient(155deg,#a9bcff0e,transparent 55%,#c2aaff0c)}
+header{background:color-mix(in srgb,var(--base) 67%,transparent);border-bottom:1px solid var(--edge)}
+header,nav,dialog,.hero,.card:not(.brewRow){-webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens)}
+.card,dialog,.hero,nav,#settings{box-shadow:inset 0 1px 0 var(--glint),inset 0 -1px 0 var(--edge),0 10px 32px -10px var(--depth)}
+.card,.hero,dialog{border-radius:24px;border:1px solid var(--edge);background:linear-gradient(135deg,#ffffff09,transparent 42%),color-mix(in srgb,var(--glass) 75%,transparent)}
+dialog{background-color:color-mix(in srgb,var(--glass) 93%,transparent)}
+dialog::backdrop{background:#04080b66;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.hero{background:linear-gradient(115deg,color-mix(in srgb,var(--glass) 87%,transparent),color-mix(in srgb,var(--accent) 22%,transparent))}
+nav,#settings{border-radius:32px;background:color-mix(in srgb,var(--glass) 55%,transparent)}
+nav button,#settings{min-height:44px}
+nav button,.soft,.primary{border-radius:30px}
+nav button[aria-current=page],.soft,.primary,.detailMetrics{box-shadow:inset 0 1px 0 var(--glint),inset 0 0 0 1px var(--edge)}
+nav button[aria-current=page]{background:linear-gradient(170deg,#ffffff0e,transparent),var(--soft)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:620px){.bar{padding-block:7px;gap:7px}nav button{min-width:0;font-size:clamp(11px,3.25vw,14px)}input,select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){nav button,.primary,.soft{transition:transform .16s,background-color .2s}nav button:active,.primary:active,.soft:active{transform:scale(.97)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){header,nav,.card,dialog,.hero,#settings{background:var(--glass);-webkit-backdrop-filter:none;backdrop-filter:none}body:before{display:none}}
+
+/* Keep the dock outside the blurred header's positioning context. */
+:root{--dock-edge:max(12px,env(safe-area-inset-bottom,0px));--dock-clear:calc(90px + var(--dock-edge))}
+html{scroll-padding-block:calc(80px + env(safe-area-inset-top,0px)) var(--dock-clear)}
+body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+header{padding-top:env(safe-area-inset-top,0px)}
+main{padding-bottom:var(--dock-clear)}
+body>nav{
+ position:fixed;z-index:10;bottom:var(--dock-edge);
+ inset-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px));
+ margin:auto;width:auto;max-width:460px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
+ padding:5px;border-radius:40px;border:1px solid var(--edge);isolation:isolate;
+ background:linear-gradient(158deg,#ffffff15,transparent 47%,#ffffff06),color-mix(in srgb,var(--glass) 80%,transparent);
+ -webkit-backdrop-filter:blur(30px) saturate(175%);backdrop-filter:blur(30px) saturate(175%);
+ box-shadow:inset 0 1px 1px var(--glint),inset 0 -1px 1px var(--edge),0 5px 26px #0003,0 2px 6px #0001
+}
+body>nav button{position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 0;min-height:54px;min-width:0;white-space:nowrap;font-size:clamp(11px,3vw,13px);letter-spacing:-.015em;line-height:1.2;color:var(--secondary);background:transparent;box-shadow:none}
+body>nav button svg{width:22px;height:22px;margin:0;color:inherit}
+body>nav button[aria-current=page]{color:var(--accent);background:none;box-shadow:none;font-weight:650}
+body>nav button[aria-current=page] svg{stroke-width:2.2}
+body>nav:before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc(25% - 2.5px);border-radius:32px;background:linear-gradient(154deg,#ffffff12,transparent),color-mix(in srgb,var(--accent) 17%,transparent);box-shadow:inset 0 1px 1px var(--glint),inset 0 0 0 1px var(--edge);pointer-events:none}
+nav:has(button:nth-child(2)[aria-current]):before{transform:translateX(100%)}
+nav:has(button:nth-child(3)[aria-current]):before{transform:translateX(200%)}
+nav:has(button:nth-child(4)[aria-current]):before{transform:translateX(300%)}
+@media(prefers-reduced-motion:no-preference){body>nav:before{transition:transform .32s cubic-bezier(.2,.8,.3,1.1)}}
+@media(hover:hover){body>nav button:hover{color:var(--accent)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body>nav{background:var(--glass);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(max-height:490px) and (orientation:landscape){body>nav button{flex-direction:row;min-height:44px;gap:5px}body>nav button svg{width:18px;height:18px}header{position:static}}
+#bagForm .historyFill{border-color:var(--accent)}
+#bagForm input[aria-autocomplete=inline]::selection{background:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--text)}
+.deleteBag,.deleteLinked{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:15px 0;border:1px solid var(--edge);border-radius:16px}
+.deleteBag:hover,#confirmDelete:hover{background:color-mix(in srgb,var(--alert) 12%,transparent);color:var(--alert)}
+.deleteLinked input{width:20px;height:20px;margin:0;accent-color:var(--alert)}
+#confirmDelete{background:color-mix(in srgb,var(--alert) 12%,transparent);color:var(--alert)}
+.tasteBadge{position:absolute;top:1px;left:calc(50% + 9px);border-radius:16px;padding:2px 5px;background:var(--chosen,var(--accent));color:var(--on);font-size:11px;min-width:17px}
+.pendingTaste{margin-bottom:16px;padding:16px 18px}
+.pendingTaste h2{margin:0 0 6px;font-size:18px}
+.pendingTaste h2 small{margin-left:auto;color:var(--accent)}
+.pendingTaste>div{max-height:200px;overflow:auto}
+.pendingTaste button{width:100%;text-align:left;justify-content:space-between;border-radius:0;padding:12px 0;color:var(--text);font-size:16px}
+.pendingTaste button+button{border-top:1px solid var(--edge)}
+.pendingTaste button span{overflow-wrap:anywhere;min-width:0}
+.pendingTaste button strong{font-size:13px;color:var(--accent);flex:none}
+.pendingTaste small,.tasteSummary small,.tastePrompt small{display:block;margin-top:4px;color:var(--secondary);font-weight:450;font-size:14px}
+.tasteSummary{background:var(--soft);padding:14px 16px;border-radius:16px;overflow-wrap:anywhere}
+.tasteSummary strong{font-size:18px}
+.tasteForm>label,.tasteForm .rating,.tasteForm .extra,.tastePrompt label{display:block;margin:14px 0}
+.tasteForm .rating-controls{max-width:100%;display:flex;flex-wrap:wrap}
+.tasteForm .rating-controls .star{flex:1;min-width:33px;padding:4px}
+.tasteForm select,.tastePrompt select,#tasteDefault{width:100%;padding:12px;font-size:16px;background:var(--ink);color:var(--text);border:1px solid var(--edge);border-radius:14px;margin-top:6px}
+.tasteForm textarea{height:72px;font-size:16px}
+.tasteForm .sensory p{margin-top:0}
+.tastePrompt>.primary{width:100%;margin:16px 0 10px}
+.tastePrompt .row button{flex:1;padding:12px 6px}
+.tasteForm #skipTaste{margin:0 auto 12px;color:var(--secondary)}
+.swipeCard{position:relative;overflow:hidden;border-radius:24px;margin-bottom:12px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bagList .swipeCard:first-child{margin-top:12px}
+.swipeCard .card{margin:0;box-shadow:inset 0 1px 0 var(--glint),inset 0 -1px 0 var(--edge)}
+.swipeTrack{position:relative;transform:translate3d(var(--slide,0px),0,0)}
+.swipeCard.revealed{--slide:-96px}
+.swipeRepeat,.swipeDelete{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;width:88px;font-size:14px;font-weight:600;border-radius:22px;box-shadow:inset 0 1px 1px #ffffff42}
+.swipeRepeat{right:calc(100% + 8px);background:var(--chosen,var(--accent));color:var(--on)}
+.swipeDelete,.swipeDelete:hover,.swipeDelete:disabled{left:calc(100% + 8px);background:#bc3043;color:white;opacity:1}
+.swipeTrack svg{pointer-events:none}
+.swipeRepeat svg,.swipeDelete svg{width:24px;height:24px}
+.swipeCard:focus-within{outline:1px solid var(--accent);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){.swipeCard:not(.swiping) .swipeTrack{transition:transform .22s ease-out}}
+
+/* A true black canvas keeps the glass controls distinct without ambient glow. */
+:root[data-mode=oled]{--base:#000;--ink:#080808;--glass:#101010;--depth:transparent;background:#000}
+:root[data-mode=oled] body:before{display:none}
+:root[data-mode=oled] header{background:#000}
+.modes button{min-height:48px;font-size:14px;gap:7px}
+.modes i{width:20px;height:20px;background:#1b2022;border-radius:50%;box-shadow:0 0 0 1px #ffffff42}
+.modes [value=oled] i{background:#000}
+#customRow{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:8px;border-radius:16px;border:1px solid var(--edge)}
+#customRow.chosen{border-color:var(--accent);background:var(--soft)}
+#customRow button{font-size:14px;padding:10px 0;flex:1;justify-content:flex-start;background:transparent}
+#customAccent,#accentHex{margin:0;height:42px;min-width:0}
+#customAccent{width:42px;flex:none;cursor:pointer;border-radius:50%;appearance:none;-webkit-appearance:none;overflow:hidden;padding:0;border:1px solid #ffffff40;background:transparent}
+#customAccent::-webkit-color-swatch-wrapper{padding:0}
+#customAccent::-webkit-color-swatch{border:0;border-radius:50%}
+#customAccent::-moz-color-swatch{border:0;border-radius:50%}
+#accentHex{width:100px;text-align:center;font:16px ui-monospace,monospace;padding:7px}
+.primary,#choices .selected,#packChoices [aria-pressed=true],.swipeRepeat,.tasteBadge{outline:1px solid var(--edge);outline-offset:-1px}

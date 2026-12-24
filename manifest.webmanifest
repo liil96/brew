@@ -1,0 +1,1 @@
+{"name": "Brew", "short_name": "Brew", "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "theme_color": "#101314", "background_color": "#101314", "icons": [{"src": "./brew.png", "sizes": "180x180", "type": "image/png"}]}

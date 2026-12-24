@@ -1,0 +1,83 @@
+#dashboard{max-width:760px;margin:auto;display:grid;gap:15px;font-variant-numeric:tabular-nums}
+#dashboard>*{min-width:0;margin:0}
+.dsToolbar{display:grid;gap:12px;min-width:0}
+.dsSegments,.dsCountries,.dsScroll{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;position:relative;min-width:0;max-width:100%}
+.dsSegments{border-radius:24px;background:var(--ink);padding:4px;gap:2px;box-shadow:inset 0 0 0 1px var(--edge);scrollbar-width:none}
+.dsSegments button{flex:1 0 auto;font-size:14px;color:var(--secondary);padding:10px 13px;min-height:40px;border-radius:22px}
+.dsSegments [aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 1px 1px var(--glint)}
+.dsRange,.dsLine,.dsKey,.dsActions,.dsLayout>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dsRange button{min-height:42px;font-size:14px}
+#dsPeriod{padding:0 2px;text-align:left;justify-content:flex-start;color:var(--accent)}
+#dsPeriod span{font-weight:650;font-size:16px}
+#dsPeriod small,.dsLine small,.dsMetrics small,.dsRank small,.dsPair small,.dsMap>small{font-size:13px;line-height:1.45;font-weight:450;color:var(--muted);display:block}
+#dsLayout{font-size:13px;padding:10px 14px}
+#dashboard .dsCard{padding:22px;overflow-wrap:anywhere}
+#dashboard h2{margin:0 0 16px;font-size:22px;line-height:1.15}
+#dashboard h3{margin:19px 0 8px;color:var(--accent)}
+#dashboard p{font-size:15px;line-height:1.55}
+#dashboard .dsNote,.dsNote{font-size:14px;color:var(--secondary);margin:10px 0}
+.dsEmpty{color:var(--muted);padding:14px;border-radius:14px;background:var(--ink)}
+.dsCard details{margin:12px 0 0;border-top:1px solid var(--edge);padding:14px 0 0}
+.dsCard summary{cursor:pointer;font-size:14px;color:var(--accent);font-weight:550}
+.dsMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dsMetrics>div{border-radius:17px;padding:15px;background:linear-gradient(140deg,var(--soft),transparent 160%);border:1px solid var(--edge)}
+.dsMetrics b{display:block;letter-spacing:-.04em;font-size:clamp(18px,4.95vw,26px);line-height:1.25;margin:5px 0}
+.dsMetrics small{color:var(--secondary)}
+.dsFrame{position:relative;margin:12px 0 4px;aspect-ratio:1080/435;min-height:165px;max-height:330px;width:100%}
+.dsMap .viewport{position:absolute;inset:0;border-radius:16px;overflow:auto;touch-action:pan-x pan-y;scrollbar-width:none;overflow-anchor:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dsMap .viewport::-webkit-scrollbar{display:none}
+.dsMap .world{max-width:none}
+.dsMap [data-place]{cursor:pointer}
+.dsMap svg [data-place]:hover{stroke:var(--accent);stroke-width:2}
+.dsZoom{position:absolute;left:0;bottom:0;display:flex;width:max-content;gap:4px;margin:0 0 6px 6px}
+.dsZoom button{width:36px;height:34px;padding:0;font-size:20px;background:var(--glass);color:var(--text);border:1px solid var(--edge)}
+.dsKey{font-size:12px;color:var(--secondary);margin:11px 0}
+.dsKey i{flex:1;max-width:135px;height:5px;background:linear-gradient(90deg,var(--soft),var(--accent));border-radius:4px}
+.dsCountries{gap:6px;padding-block:2px 7px}
+.dsCountries button{flex:none;border-radius:22px;padding:10px 13px;background:var(--ink);font-size:14px;color:var(--text);gap:7px}
+.dsMap>small{font-size:10px;text-align:right}
+.dsCountries b,.dsLine b,.dsRank strong,.dsRecap>small{color:var(--accent)}
+.dsMap .dsSegments button{font-size:13px;padding-inline:8px;min-height:36px}
+.dsLine{width:100%;border-radius:0;padding:13px 0;line-height:1.35;color:var(--text);font-size:15px;text-align:left}
+.dsLine+.dsLine,.dsRank+.dsRank{border-top:1px solid var(--edge)}
+.dsLine b{text-align:right;max-width:53%;flex-shrink:0}
+.dsLine small{margin-block:3px}
+.dsSelect,#dsDates label{display:block;margin:12px 0}
+.dsSelect select,#dsDates input{width:100%;background-color:var(--ink);color:var(--text);font-size:16px;height:46px;min-width:0}
+.dsRank{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;padding:14px 0;width:100%;text-align:left;font-size:15px;line-height:1.35;color:var(--text);border-radius:0}
+.dsRank i,.dsRank small{grid-column:1/-1}
+.dsRank i,.dsPair i{display:block;background:var(--ink);height:7px;border-radius:10px}
+.dsRank i:before{content:'';display:block;height:100%;width:var(--fill);background:var(--accent);border-radius:10px}
+.dsWeeks{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:13px;text-align:center}
+.dsWeeks button{font-size:23px;width:40px;height:40px;padding:0;color:var(--accent)}
+.dsWeeks button:disabled{opacity:.25}
+.dsHeat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.3vw,8px);padding:6px 0;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+.dsHeat span{font-size:12px;opacity:.8;padding:5px 0;font-weight:550}
+.dsHeat .dsOutside{opacity:.35;align-self:center;font-weight:400}
+.dsHeat button small{font-size:9px;color:inherit;line-height:1}
+.dsHeat button{display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.15;gap:1px;min-width:0;height:clamp(36px,10.5vw,52px);padding:0;border-radius:10px;background:color-mix(in srgb,var(--accent) var(--power),var(--glass));border:1px solid var(--edge);font-size:14px;color:var(--text)}
+.dsHeat button:not([style*="--power:0%"]){color:#0c1112;text-shadow:0 0 6px #ffffff99;background:color-mix(in srgb,var(--accent) max(56%,var(--power)),var(--glass))}
+.dsChart{display:flex;gap:5px;min-width:100%;height:170px;padding:4px 0 32px}
+.dsChart button{padding:0;position:relative;flex:1 0 25px;height:100%;align-items:flex-end;border-radius:5px}
+.dsChart button i{background:color-mix(in srgb,var(--accent) 65%,transparent);border-radius:6px 6px 1px 1px;width:min(100%,36px)}
+.dsChart [aria-pressed=true] i{background:var(--accent)}
+.dsChart small{position:absolute;bottom:-24px;font-size:11px;color:var(--secondary)}
+.dsTags{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0}
+.dsTags span{background:var(--soft);padding:8px 12px;font-size:14px;border-radius:20px;max-width:100%}
+.dsTags b{color:var(--accent)}
+.dsPair{margin:16px 0}
+.dsPair>div{display:grid;grid-template-columns:75px minmax(0,1fr) 68px;align-items:center;margin-top:7px;gap:8px;font-size:13px;text-align:right}
+.dsPair small{text-align:left}
+.dsPair i{background:var(--accent);height:10px}
+.dsPair>div+div i{background:#a09fea}
+.dsRecap{padding:20px;border-radius:18px;background:repeating-radial-gradient(circle at 105% 0%,transparent 0 12px,var(--edge) 13px 14px,transparent 15px 26px) right top/100% 92px no-repeat,var(--ink)}
+#dashboard .dsRecap h2{font-size:32px;margin:12px 0 18px}
+.dsRecap>small{letter-spacing:.13em}
+.dsActions{margin-top:12px}
+.dsActions button{flex:1;font-size:14px;padding:13px 5px}
+.dsLayout label{flex:1;display:flex;gap:10px;align-items:center;min-height:50px}
+.dsLayout input{margin:0;appearance:auto;accent-color:var(--accent);height:20px;width:20px;flex:none}
+.dsLayout button{width:38px;padding:10px}
+.dsLayout button:disabled{opacity:.28}
+@media(min-width:620px){.dsMetrics:has(>div:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}.dsMap .viewport{max-height:330px}}
+@media(max-width:600px){#dashboard .dsCard{padding:17px 14px}#dashboard h2{font-size:20px}.dsToolbar .dsSegments button{font-size:clamp(11px,3.05vw,14px);padding-inline:5px}.dsMetrics>div{padding:12px 10px}.dsRange{gap:5px}#dsPeriod small{font-size:11px}.dsMap .dsSegments button{font-size:12px;padding-inline:5px}.dsLayout>div{gap:4px}}

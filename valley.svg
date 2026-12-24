@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<pattern id="rows" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M2 0V12" stroke="#ffcf91" opacity=".55" stroke-width="3"/></pattern>
+<g id="leaf"><path d="M0 0Q18 -42 69 -14Q40 20 0 0" fill="#44271d"/><path d="M0 0Q29 -9 60 -13M22 -5l8 -10M35 -8l10 6" stroke="#d59061" fill="none"/></g>
+<g id="twig"><path d="M0 0Q80 -16 152 -123" stroke="#47291d" stroke-width="4" fill="none"/><use href="#leaf" transform="translate(29 -10) rotate(-78)"/><use href="#leaf" transform="translate(49 -22) rotate(22)"/><use href="#leaf" transform="translate(81 -46) rotate(-85)"/><use href="#leaf" transform="translate(103 -66) rotate(14)"/><use href="#leaf" transform="translate(132 -95) rotate(-62)"/><use href="#leaf" transform="translate(141 -107) rotate(-7)"/><g fill="#c44420" stroke="#652915"><circle cx="69" cy="-46" r="10"/><circle cx="89" cy="-31" r="9"/><circle cx="70" cy="-28" r="10"/><circle cx="118" cy="-87" r="9"/><circle cx="108" cy="-79" r="8"/></g></g>
+<g id="tree"><path d="M0 0q-14 -12 0 -44q14 34 0 44" fill="#693321"/></g>
+<filter id="grain"><feTurbulence baseFrequency=".56" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<circle cx="540" cy="83" r="55" fill="#ea7543"/>
+<path d="M100 200L335 99 370 102 442 69 519 106 578 98 691 42 735 59 788 37 900 82V200" fill="#eca675"/>
+<path d="M166 200Q330 110 394 121T590 109T758 79L900 115V200" fill="#d8794c"/>
+<path d="M270 200Q400 125 510 143T900 68V200" fill="#ac4c2b"/>
+<path d="M368 200Q644 53 900 146V200" fill="#893e25"/>
+<path d="M368 200Q644 53 900 146V200" fill="url(#rows)"/>
+<g transform="translate(601 116)"><use href="#tree" x="-26" y="8"/><use href="#tree" x="-12" y="3"/><use href="#tree" x="68" y="-6"/><path d="M0 0v-22l13 -12h36l12 12v17" fill="#ffe1b1"/><path d="M13 -34h39l13 13H25Z M8 -1v-15h7v14m17 -10v-5h7v5m8 0v-5h7v5" fill="#5b2c1d"/></g>
+<path d="M110 200Q370 78 610 200M525 200Q716 102 900 128V200" fill="#6c321f"/>
+<g stroke="#bc6b43" stroke-width="2" fill="none"><path d="M211 200Q336 121 501 166M292 200Q384 131 534 177M372 200Q443 149 551 182M448 200Q499 169 567 190M151 200Q270 143 343 148"/></g>
+<use href="#twig" transform="translate(899 189) scale(-1.24 1.24)"/><use href="#twig" transform="translate(735 222) rotate(-16)"/><use href="#twig" transform="translate(850 224) scale(-1 1) rotate(-24)"/>
+<path d="M359 54q7 -3 12 4q4 -8 11 -8m-1 -13q6 -3 10 2q4 -6 9 -6" fill="none" stroke="#693321" stroke-width="2"/>
+<rect width="100%" height="100%" filter="url(#grain)" opacity=".14"/>
+</svg>
