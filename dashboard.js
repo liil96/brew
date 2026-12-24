@@ -27,7 +27,7 @@ const dashboard=(()=>{
  const paid=rows=>sum(rows.filter(priceKnown),x=>num(x.price))
  const priced=rows=>rows.filter(x=>doseCost(x,x.dose)!=null)
  const used=rows=>sum(rows,x=>doseCost(x,x.dose))
- const monthName=m=>new Date(m+'-01T12:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})
+ const monthName=m=>new Date(m+'-01T12:00').toLocaleDateString(brewLocale.locale(),{month:'short',year:'numeric'})
  const nDays=(from,to)=>Math.round((Date.parse(to)-Date.parse(from))/86400000)+1
  function data(from,to){
   const inside=s=>s&&s>=from&&s<=to
@@ -182,7 +182,7 @@ const dashboard=(()=>{
   const start=p.days>35&&nDays(sunday,last)>35?shiftDay(last,-34):sunday
   const from=start<p.from?p.from:start
   const nav=(date,enabled,label,glyph)=>'<button aria-label="'+label+'" data-weekend="'+date+'" '+(enabled?'':'disabled')+'>'+glyph+'</button>'
-  const dateLabel=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})
+  const dateLabel=d=>new Date(d+'T12:00').toLocaleDateString(brewLocale.locale(),{day:'numeric',month:'short'})
   const span=dateLabel(from)+' – '+dateText(end)
   const heading=p.days>35?'<div class=dsWeeks>'+nav(shiftDay(start,-1),start>sunday,'Earlier weeks','‹')+'<b aria-live="polite">'+span+'</b>'+nav(shiftDay(last,35),end<p.to,'Later weeks','›')+'</div>':''
   const headers=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<span>'+d+'</span>').join('')
@@ -345,11 +345,11 @@ const dashboard=(()=>{
   c.globalAlpha=1
   function text(t,x,y,size,col,right=false){
    c.fillStyle=col;c.font='600 '+size+'px -apple-system, sans-serif';c.textAlign=right?'right':'left'
-   c.fillText(t,x,y,right?510:920)
+   c.fillText(brewLocale.tr(t),x,y,right?510:920)
   }
   const stats=recapStats(m)
   text('BREW   /   '+monthName(m).toUpperCase(),76,115,42,accent)
-  text(stats[0][1]+' brews',76,360,135,'white')
+  text(count(stats[0][1],'brew'),76,360,135,'white')
   stats.slice(1).forEach(([k,v],i)=>{
    const y=560+i*145
    c.fillStyle='#ffffff28';c.fillRect(76,y-84,928,2)
@@ -400,7 +400,7 @@ const dashboard=(()=>{
    (visible.map(k=>'<section data-card="'+k+'" class="card dsCard '+(k==='atlas'?'atlas':'')+'"><h2>'+titles[k]+'</h2>'+cards[k](p)+'</section>').join('')||empty('All cards are hidden. Choose Customise to show them.'))
   root.querySelectorAll('.dsSegments').forEach(box=>{
    const active=box.querySelector('[aria-pressed=true]')
-   if(active)box.scrollLeft=Math.max(0,active.offsetLeft-(box.clientWidth-active.offsetWidth)/2)
+   if(active&&document.dir!=="rtl")box.scrollLeft=Math.max(0,active.offsetLeft-(box.clientWidth-active.offsetWidth)/2)
   })
   root.querySelectorAll('.dsScroll').forEach(el=>el.scrollLeft=el.scrollWidth)
   $('#dsPeriod').onclick=()=>{

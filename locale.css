@@ -1,0 +1,25 @@
+.regional{display:grid;gap:14px;margin:6px 0 20px;padding:16px;border-radius:20px;background:var(--soft);border:1px solid var(--edge)}
+.regional label,.regional select{width:100%;min-width:0;max-width:100%}
+.regional label{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.regional select{appearance:auto;padding:0 10px;background-image:none;white-space:nowrap;text-overflow:ellipsis}
+.regional small{font-size:13px;line-height:1.5;color:var(--muted)}
+.regional{grid-template-columns:minmax(0,1fr)}
+[dir=rtl] body,[dir=rtl] button,[dir=rtl] input,[dir=rtl] label,[dir=rtl] textarea,[dir=rtl] select,[dir=rtl] body *{letter-spacing:normal!important}
+[dir=rtl] :is(.pick,.recipe,.options button,.detailSheet,.detailLine,.dsLine,.dsRank,.dsPeriod,.dsSelect,.dsPair small,.dsMetrics,.pendingTaste button,.tasteForm,.manageRow .name,th,td,.dsRange #dsPeriod,.dsMetrics small,.dsRank small){text-align:start}
+[dir=rtl] :is(.viewport,.dsScroll,.world,.dsChart,.units input,input[type=date],input[type=url],#productUrl,#accentHex,input[inputmode=decimal],input[inputmode=numeric]){direction:ltr}
+[dir=rtl] :is(.dsWeeks button,#prior,#later){transform:scaleX(-1)}
+[dir=rtl] body>nav:before{left:auto;right:5px}
+[dir=rtl] nav:has(button:nth-child(2)[aria-current]):before{transform:translateX(-100%)}
+[dir=rtl] nav:has(button:nth-child(3)[aria-current]):before{transform:translateX(-200%)}
+[dir=rtl] nav:has(button:nth-child(4)[aria-current]):before{transform:translateX(-300%)}
+[dir=rtl] .pick{background-position:left 12px center;padding-inline:12px 32px}
+[dir=rtl] .pick:after{right:auto;left:14px}
+[dir=rtl] h1,[dir=rtl] h2,[dir=rtl] h3{line-height:1.4}
+html:not([lang=en]) :is(.fields label,.fields .label,.trio>*,.fields>*,.row>*,.dsCard){min-width:0;overflow-wrap:anywhere}
+html:not([lang=en]) .trio label{display:flex;flex-direction:column;justify-content:space-between}
+html:not([lang=en]) .dsToolbar>.dsSegments button{padding-inline:7px;flex-shrink:0}
+html:not([lang=en]) .dsSegments{overflow-x:auto;max-width:100%}
+html:not([lang=en]) .ranges[role=tablist] button{flex:1 0 auto;padding-inline:10px}
+html:not([lang=en]) .foot button{white-space:normal;height:auto;min-height:44px}
+html:not([lang=en]) .colours button{padding-inline:3px;font-size:12px}
+@media(max-width:480px){html:not([lang=en]) .hero h1{font-size:clamp(24px,7vw,32px)}html:not([lang=en]) .hero{flex-wrap:wrap;gap:8px}html:not([lang=en]) .trio label{font-size:13px}html:not([lang=en]) .duration .units label{font-size:14px}html:not([lang=en]) .dsHeat span{font-size:11px}}

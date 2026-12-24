@@ -88,9 +88,13 @@ function coffeeFields(raw,h={}){
  const primary=sizes([h.weight,h.variantTitle,fields.bagSize,name].join(' ')),all=sizes(text.slice(0,2000))
  const weights=primary.length?primary:all
  const multiple=h.many||weights.length>1
- const amounts=[...new Set([...text.matchAll(/(?:OMR|ر\.?\s?ع\.?|ريال عماني)\s*(\d+(?:[.,]\d{1,3})?)|(\d+(?:[.,]\d{1,3})?)\s*(?:OMR|ر\.?\s?ع\.?|ريال عماني)/gi)].map(m=>(m[1]||m[2]).replace(',','.')))]
- const omr=h.currency==='OMR'||!h.currency
- const amount=h.currency==='OMR'&&h.price!=null?String(h.price).replace(',','.'):amounts.length===1?amounts[0]:''
+ const code=brewLocale.currency
+ const source=code==='OMR'?String.raw`(?:OMR|ر\.?\s?ع\.?|ريال عماني)`:code
+ const number=String.raw`(\d+(?:[.,]\d{1,3})?)`
+ const pattern=new RegExp(source+'\\s*'+number+'(?![.,]\\d)|'+number+'\\s*'+source,'gi')
+ const amounts=[...new Set([...text.matchAll(pattern)].map(m=>(m[1]||m[2]).replace(',','.')))]
+ const omr=h.currency===code||!h.currency
+ const amount=h.currency===code&&h.price!=null?String(h.price).replace(',','.'):amounts.length===1?amounts[0]:''
  const price=omr&&!multiple&&/^\d+(\.\d{1,3})?$/.test(amount)?amount:''
  const roast=fields.roast?.match(/^\d{4}-\d\d-\d\d$/)?.[0]||''
  const origin=String(h.country||fields.country||'').split(/,\s*/)

@@ -85,7 +85,7 @@ function searchTools(list,bag=false){
 }
 function matches(x){
  const q=$('#searchLog').value.trim().toLowerCase(),filter=$('#filterLog').value,idx=filter.indexOf('|')
- return (!filter||String(x[filter.slice(0,idx)])===filter.slice(idx+1))&&(!q||Object.values(x).join(' ').toLowerCase().includes(q))
+ return (!filter||String(x[filter.slice(0,idx)])===filter.slice(idx+1))&&(!q||Object.values(x).some(v=>String(v).toLowerCase().includes(q)||brewLocale.tr(v).toLowerCase().includes(q)))
 }
 let calendarMonth='',dayFilter=''
 function renderJournal(){
@@ -99,7 +99,7 @@ function renderJournal(){
  const area=$('#monthView')
  if(!calendarMonth){area.innerHTML='';return}
  const start=calendarMonth+'-01',date=new Date(start+'T12:00:00Z'),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()
- area.innerHTML='<div class=card><div class=row><button id=prior aria-label="Previous month">‹</button><b>'+date.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button id=later aria-label="Next month">›</button></div><div class=calendarGrid>'+['M','T','W','T','F','S','S'].map(t=>'<span>'+t+'</span>').join('')+'<span></span>'.repeat((date.getUTCDay()+6)%7)+Array.from({length:days},(_,i)=>{
+ area.innerHTML='<div class=card><div class=row><button id=prior aria-label="Previous month">‹</button><b>'+date.toLocaleDateString(brewLocale.locale(),{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button id=later aria-label="Next month">›</button></div><div class=calendarGrid>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(t=>'<span>'+t+'</span>').join('')+'<span></span>'.repeat(date.getUTCDay())+Array.from({length:days},(_,i)=>{
  const day=shiftDay(start,i),n=found.filter(x=>x.date===day).length
  return '<button data-day="'+day+'" aria-label="'+dateText(day)+', '+count(n,'brew')+'" aria-pressed="'+(day===dayFilter)+'">'+(i+1)+'<small>'+(n||'')+'</small></button>'
  }).join('')+'</div></div>'

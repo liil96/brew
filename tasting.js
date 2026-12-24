@@ -27,7 +27,7 @@ function pendingTastings(){
 }
 function tastingClock(at){
  const date=new Date(at),time=clock12(date)
- return date.toDateString()===new Date().toDateString()?time:date.toLocaleDateString([],{month:'short',day:'numeric'})+' · '+time
+ return date.toDateString()===new Date().toDateString()?time:date.toLocaleDateString(brewLocale.locale(),{month:'short',day:'numeric'})+' · '+time
 }
 function tastingSettings(){
  return '<h3>Tasting reminders</h3><label>Default delay on this device<select id="tasteDefault">'+options(tasteDelays,defaultDelay())+'</select></label><p>Reminders appear in Brew while it’s open or when you return. No reminder is scheduled if you drank none of the brew.</p>'

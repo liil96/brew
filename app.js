@@ -84,7 +84,7 @@ function show(title,html){modal.innerHTML='<div class=row><h2>'+title+'</h2><but
 
 function entry(k,title,ph='',type='text',wide=false,model=d){return '<label class="'+(wide?'wide':'')+'">'+title+'<input id="'+k+'" data-field="'+k+'" value="'+esc(model[k])+'" placeholder="'+ph+'" '+(type==='num'?'inputmode=decimal':'type='+type)+' '+(type==='date'?'max="'+today()+'"':'')+'></label>'}
 
-function dateText(x){return new Date(x+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+function dateText(x){return new Date(x+'T12:00').toLocaleDateString(brewLocale.locale(),{day:'numeric',month:'short',year:'numeric'})}
 function go(i){page=i;render();scrollTo(0,0)}
 function render(){
 $('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(page===i?'active':'')+'" '+(page===i?'aria-current=page ':'')+'onclick="go('+i+')">'+icon(['cup','book','bean','globe'][i])+t+'</button>').join('')
@@ -210,7 +210,8 @@ function mergeBackups(data,current){
  })
 }
 $('#settings').innerHTML=icon('gear')
-$('#settings').onclick=()=>{show('Settings','<button class="soft customise" onclick="manageAll()">Customise menus</button>'+appearancePanel()+tastingSettings()+devicePanel()+'<button class=soft id=export>Export backup</button><p><label>Restore backup<input type=file accept=".json" id=restore></label></p>')
+$('#settings').onclick=()=>{show('Settings',brewLocale.panel()+'<button class="soft customise" onclick="manageAll()">Customise menus</button>'+appearancePanel()+tastingSettings()+devicePanel()+'<button class=soft id=export>Export backup</button><p><label>Restore backup<input type=file accept=".json" id=restore></label></p>')
+brewLocale.wire()
 wireAppearance()
 $('#tasteDefault').onchange=e=>{localStorage.brewTasteDelay=e.target.value}
 $('#export').onclick=()=>downloadCopy(localCopy(inventory,logs),today())
@@ -221,7 +222,7 @@ if(!Array.isArray(data)||!data.every(x=>x&&Number.isSafeInteger(x.id)&&Number.is
 const merged=mergeBackups(data,logs)
 const catalog=[...new Map([...(incoming?[]:catalogFrom(migrate(data))),...(incoming||[]),...inventory].map(b=>[b.bagId,b])).values()]
 if(confirm('Merge saved bags and '+count(data.length,'brew')+'? Existing entries will be kept.')&&commit(merged,catalog)){saveEquipment(uniqueNames([...equipment.names,...imported,...merged.map(x=>x.grinder)]),equipment.last);restoreMenus(importedMenus);modal.close();go(2)}}catch{alert('Choose a valid Brew or older Crema backup.')}}}
-const count=(n,label)=>n+' '+label+(n===1?'':'s')
+const count=brewLocale.quant
 const fmt=v=>+v.toFixed(2)
 const joined=xs=>esc(xs.filter(Boolean).join(' · '))
 const bagName=x=>"Bag "+String(x.bagId||"").slice(-5).toUpperCase()
@@ -317,7 +318,7 @@ function openCoffee(id){
 const normal=s=>String(s||'').trim().normalize('NFD').toLowerCase().replace(/[^a-z]/g,'')
 const countries=new Map(Object.keys(atlas).map(n=>[normal(n),n]))
 for(const [k,v] of Object.entries({drc:'Dem. Rep. Congo',democraticrepublicofthecongo:'Dem. Rep. Congo',ivorycoast:"Côte d'Ivoire",dominicanrepublic:'Dominican Rep.',usa:'United States of America',unitedstates:'United States of America',burma:'Myanmar',columbia:'Colombia',timorleste:'Timor-Leste',easttimor:'Timor-Leste',png:'Papua New Guinea',hawaii:'United States of America',southsudan:'S. Sudan',vietname:'Vietnam'}))countries.set(k,v)
-const originName=x=>countries.get(normal(x.country))||String(x.country||'').trim()||'Unknown origin'
+const originName=x=>brewLocale.country(x.country)||countries.get(normal(x.country))||String(x.country||'').trim()||'Unknown origin'
 function summary(){dashboard.renderBoard()}
 function timeFields(){
  const [mm,ss]=parts(d.seconds||0)
@@ -552,10 +553,10 @@ function addedTime(x){
  return Number.isSafeInteger(stamp)&&stamp>=946684800000&&stamp<4102444800000?stamp:null
 }
 function clock12(value){
- return new Date(value).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s+/g,' ')
+ return new Date(value).toLocaleTimeString(brewLocale.locale(),{hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s+/g,' ')
 }
 function dateAndTime(value){
- return new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' at '+clock12(value)
+ return new Date(value).toLocaleDateString(brewLocale.locale(),{day:'numeric',month:'short',year:'numeric'})+' at '+clock12(value)
 }
 function addedLabel(x){
  const stamp=addedTime(x)
@@ -592,7 +593,7 @@ function mg(x){
  if(who==='me')return whole
  return volumeError(x)||!num(x.drankMl)?0:whole*num(x.drankMl)/num(x.yieldMl)
 }
-function mgLabel(n){return Math.round(n).toLocaleString('en-US')+' mg'}
+function mgLabel(n){return Math.round(n).toLocaleString(brewLocale.locale())+' mg'}
 function portionSummary(x){
  const who=recipient(x)
  if(who==='legacy')return 'Saved intake · '+mgLabel(mg(x))
@@ -776,9 +777,7 @@ function graphData(from,to,records){
 function priceKnown(b){
  return b!=null && b.price!=null && String(b.price).trim()!=='' && Number.isFinite(num(b.price)) && num(b.price)>=0
 }
-function money(amount){
- return (Math.round((amount+Number.EPSILON)*1000)/1000).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3})+' OMR'
-}
+function money(amount){return brewLocale.money(amount)}
 function priceLabel(b){return priceKnown(b)?money(num(b.price)):''}
 function doseCost(b,dose){
  if(!priceKnown(b)||!bagValue(num(b.bagSize))||!bagValue(num(dose)))return null
