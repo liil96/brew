@@ -330,3 +330,6 @@ dialog:has(.detailSheet)>.row button{width:42px;height:42px;flex:none;padding:0}
 .bagActions button{font-size:14px;min-width:0}
 .bagActions #next{flex:1.25}
 @media(max-width:370px){.bagActions:has(#status:not([hidden])){flex-wrap:wrap}.bagActions:has(#status:not([hidden])) #next{flex-basis:100%}}
+
+/* Keep the backup actions separate even while the versions list is empty. */
+#versions + #export{margin-block-start:12px}
