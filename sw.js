@@ -1,7 +1,7 @@
 // Cache application code and OCR resources only. Never cache API responses.
 const base=new URL('./',self.location.href)
 const prefix='brew-shell:'+base.pathname+':'
-const version=prefix+'regional-v2'
+const version=prefix+'brew-time-v1'
 const assets=['/','/manifest.webmanifest','/locale.css','/locale.js','/app.js','/dashboard.js','/dashboard.css','/atlas.js','/brew.css','/brew.png','/coffee.js','/history.js','/local.js','/plus.css','/plus.js','/reader.js','/rest.js','/scan.js','/sey.js','/tasting.js','/swipe.js','/valley.svg','/tesseract.min.js','/worker.min.js','/tesseract-core-lstm.wasm.js','/eng.traineddata.gz','/ara.traineddata.gz']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)

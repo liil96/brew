@@ -86,19 +86,111 @@ function entry(k,title,ph='',type='text',wide=false,model=d){return '<label clas
 
 function dateText(x){return new Date(x+'T12:00').toLocaleDateString(brewLocale.locale(),{day:'numeric',month:'short',year:'numeric'})}
 function go(i){page=i;render();scrollTo(0,0)}
+// Keep the local wall clock separate from the immutable save timestamp.
+function localMinute(stamp){
+ const at=new Date(stamp)
+ return at.getHours()*60+at.getMinutes()
+}
+function madeMinute(x){
+ if(Number.isInteger(x.brewMinute)&&x.brewMinute>=0&&x.brewMinute<1440)return x.brewMinute
+ const at=addedTime(x)
+ return at?localMinute(at):null
+}
+function madeClock(x){
+ const n=madeMinute(x)
+ return n==null?'':clock12(new Date(2000,0,1,0,n))
+}
+function madeLabel(x){return [dateText(x.date),madeClock(x)].filter(Boolean).join(' · ')}
+function newestMade(a,b){
+ return b.date.localeCompare(a.date)||(madeMinute(b)??-1)-(madeMinute(a)??-1)||b.id-a.id
+}
+function canSetTime(x,now=Date.now()){
+ const stamp=x&&addedTime(x)
+ return !!stamp&&now>=stamp&&now<stamp+86400000
+}
+function savedBrew(){return d.id&&logs.find(x=>x.id===d.id)}
+function timeLocked(){return !!d.id&&!canSetTime(savedBrew())}
+function syncLockedTime(){
+ const original=savedBrew()
+ if(!original||!timeLocked())return
+ d.date=original.date
+ if(original.brewMinute==null)delete d.brewMinute
+ else d.brewMinute=original.brewMinute
+}
+let expiryTimer
+function madeHeader(){
+ const value=icon('cal')+'<span>'+esc(madeLabel(d))+'</span>'
+ if(timeLocked())return '<span class=date>'+value+'</span>'
+ return '<button type=button id=whenToggle class="date whenToggle" aria-controls=whenPanel aria-expanded="'+!!(d.id||d.customClock)+'">'+value+'<span aria-hidden=true>⌄</span></button>'
+}
+function madeFields(){
+ if(timeLocked())return '<small class="wide whenInfo">Date and time locked 24 hours after saving.</small>'
+ const n=madeMinute(d)??localMinute(Date.now())
+ function picker(id,title,start,length,selected,pad){
+  return '<select id="'+id+'" aria-label="'+title+'">'+Array.from({length},(_,i)=>'<option value="'+(start+i)+'"'+(selected===start+i?' selected':'')+'>'+String(start+i).padStart(pad,'0')+'</option>').join('')+'</select>'
+ }
+ return '<div id=whenPanel class="wide whenPanel"'+(d.id||d.customClock?'':' hidden')+'>'+
+ '<label>Brew date<input type=date id=date max="'+today()+'" value="'+esc(d.date)+'"></label>'+
+ '<div><div class=label>Time of day</div><div class=whenClock dir=ltr>'+
+ picker('madeHour','Hour',1,12,Math.floor(n/60)%12||12,1)+'<span>:</span>'+picker('madeMinute','Minute',0,60,n%60,2)+
+ '<select id=madePeriod aria-label="AM or PM"><option value="0">AM</option><option value="720"'+(n>=720?' selected':'')+'>PM</option></select></div></div>'+
+ '<small class=wide>Editable for 24 hours after the first save.</small></div>'
+}
+function wireWhen(){
+ const toggle=$('#whenToggle')
+ if(!toggle)return
+ const panel=$('#whenPanel')
+ const refresh=()=>{toggle.querySelector('span').textContent=madeLabel(d);store()}
+ const change=()=>{
+  if(timeLocked())return expire()
+  d.brewMinute=(+$('#madeHour').value%12)*60+Number($('#madeMinute').value)+Number($('#madePeriod').value)
+  if(!d.id)d.customClock=true
+  refresh()
+ }
+ function expire(){
+  if(page!==0||!panel.isConnected)return
+  if(timeLocked()){syncLockedTime();store();render()}
+  else if(d.id)arm()
+ }
+ function arm(){expiryTimer=setTimeout(expire,Math.max(1,addedTime(savedBrew())+86400000-Date.now()))}
+ if(d.id)arm()
+ toggle.onclick=()=>{
+  if(timeLocked())return expire()
+  panel.hidden=!panel.hidden
+  toggle.setAttribute('aria-expanded',String(!panel.hidden))
+  if(!panel.hidden&&!d.id&&d.brewMinute==null){
+   const n=localMinute(Date.now())
+   $('#madeHour').value=Math.floor(n/60)%12||12
+   $('#madeMinute').value=n%60
+   $('#madePeriod').value=n>=720?720:0
+  }
+ }
+ panel.querySelectorAll('select').forEach(el=>el.onchange=change)
+ $('#date').onchange=e=>{
+  if(timeLocked())return expire()
+  const day=e.target.value
+  if(!day||day>today()){e.target.value=d.date;return}
+  d.date=day
+  change()
+  const row=$('#bagIdPick')?.parentElement?.nextElementSibling
+  if(row?.classList.contains('doseCost'))row.outerHTML=restRow(selectedBag(),d.date)
+ }
+}
 function render(){
+clearTimeout(expiryTimer)
+if(!page)syncLockedTime()
 $('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(page===i?'active':'')+'" '+(page===i?'aria-current=page ':'')+'onclick="go('+i+')">'+icon(['cup','book','bean','globe'][i])+t+'</button>').join('')
 updateTasteBadge()
-main.innerHTML='<div class=hero><h1>'+(page?tabs[page]:d.id?'Edit brew':d.repeatOf?'New brew':'Let’s brew!')+'</h1>'+(page?'<div>'+ (page===1?logs.length+(logs.length===1?' brew logged':' brews logged'):count(beans().length,'bag')+' · '+count(logs.length,'brew'))+'</div>':'<label class=date>'+icon('cal')+dateText(d.date)+'<input aria-label="Brew date" type=date id=date max="'+today()+'" value="'+d.date+'"></label>')+'</div>'
+main.innerHTML='<div class=hero><h1>'+(page?tabs[page]:d.id?'Edit brew':d.repeatOf?'New brew':'Let’s brew!')+'</h1>'+(page?'<div>'+ (page===1?logs.length+(logs.length===1?' brew logged':' brews logged'):count(beans().length,'bag')+' · '+count(logs.length,'brew'))+'</div>':madeHeader())+'</div>'
 $('.hero').insertAdjacentHTML('beforeend',ripple)
 if(page===3){summary();return}
 if(page===2){renderBags();return}
 if(page===1){renderJournal();return}
 main.innerHTML+=(!d.id&&!d.repeatOf?lastBrew():'')+'<div class=brewing>'+
-'<section class=card><h2>'+icon('cone')+(d.repeatOf?'Repeat recipe':'Start')+'</h2><div class=fields>'+menuField('bagId')+restRow(selectedBag(),d.date)+menuField('vessel')+menuField('filterType')+menuField('waterRecipe')+entry('tempC','Water temp (°C)','e.g. 93','num')+'<div class="wide trio">'+entry('dose','Coffee (g)','','num')+entry('ratio','Ratio (1 : x)','','num')+entry('water','Water (g)','','num')+'</div><div class="wide doseCost" id=doseCost aria-live=polite>'+liveCost()+'</div>'+menuField('grinder')+entry('setting','Grind setting','e.g. 24 clicks')+
+'<section class=card><h2>'+icon('cone')+(d.repeatOf?'Repeat recipe':'Start')+'</h2><div class=fields>'+madeFields()+menuField('bagId')+restRow(selectedBag(),d.date)+menuField('vessel')+menuField('filterType')+menuField('waterRecipe')+entry('tempC','Water temp (°C)','e.g. 93','num')+'<div class="wide trio">'+entry('dose','Coffee (g)','','num')+entry('ratio','Ratio (1 : x)','','num')+entry('water','Water (g)','','num')+'</div><div class="wide doseCost" id=doseCost aria-live=polite>'+liveCost()+'</div>'+menuField('grinder')+entry('setting','Grind setting','e.g. 24 clicks')+
 timeFields()+extras()+intakeFields()+(d.id?'<div class="wide tasteForm">'+tastingFields(d)+'</div>':'')+'</div></section></div>'+
 '<div class="foot brewfoot">'+(d.id?'<button class=danger onclick="removeBrew()">Delete</button><button onclick="clearDraft()">Cancel</button>':d.repeatOf?'<button onclick="clearDraft()">Cancel</button>':'<button onclick="if(confirm(\'Clear this brew?\'))clearDraft()">Clear</button>')+'<button class=primary onclick="save()">'+icon('check')+(d.repeatOf?'Create new brew':'Save brew')+'</button></div>'
-$('#date').onchange=e=>{if(e.target.value&&e.target.value<=today())d.date=e.target.value;store();render()}
+wireWhen()
 
 wirePortion()
 if(d.id)wireTastingFields(main,d,store)
@@ -129,6 +221,11 @@ function clearDraft(){
  go(0)
 }
 function save(){
+const original=savedBrew()
+if(d.id&&!original)return
+if(timeLocked()&&(d.date!==original.date||madeMinute(d)!==madeMinute(original))){
+ syncLockedTime();store();render();return alert('Date and time locked 24 hours after saving.')
+}
 const bag=selectedBag()
 if(!d.vessel)return menuPicker('vessel')
 if(bag?.frozen&&!d.id){alert('Thaw this bag before brewing.');return openCoffee(bag.id)}
@@ -151,7 +248,7 @@ for(const [key,message] of [['tempC','Enter a water temperature from 0 to 100 °
 }
 const problem=volumeError(d)
 if(problem){alert(problem[1]);$('#'+problem[0]).focus();return}
-const {min,sec,started,coffeeOverrides,previousDraft,repeatOf,...draft}=d
+const {min,sec,started,coffeeOverrides,previousDraft,repeatOf,customClock,...draft}=d
 const who=recipient(d)
 if(who!=='legacy'){
  draft.recipient=who
@@ -159,7 +256,15 @@ if(who!=='legacy'){
  if(who==='me'||!num(d.drankMl)){delete draft.yieldMl;delete draft.drankMl;delete draft.autoYield}
 }
 const now=Date.now()
-const x={...draft,id:d.id||now,addedAt:d.id?addedTime(d):now,brewRating:ratingValue(d.brewRating)}
+if(original&&!canSetTime(original,now)){
+ draft.date=original.date
+ if(original.brewMinute==null)delete draft.brewMinute
+ else draft.brewMinute=original.brewMinute
+}else{
+ draft.brewMinute=madeMinute(d)??localMinute(now)
+ if(draft.date>today()||(draft.date===today()&&draft.brewMinute>localMinute(now)))return alert('Choose a brew date and time that is not in the future.')
+}
+const x={...draft,id:d.id||now,addedAt:original?addedTime(original):now,brewRating:ratingValue(d.brewRating)}
 const isNew=!d.id
 planTasting(x,!isNew,now)
 if(commit([x,...logs.filter(y=>y.id!==x.id)])){clearDraft();go(1);if(isNew&&x.tastingDue)afterBrew(x)}
@@ -189,7 +294,7 @@ function brewDetails(x){
  const personal=[['Brewed for',who==='me'?'Me':who==='others'?'Others':''],['I drank',who==='others'?(num(x.drankMl)||0)+' mL':''],['Finished brew',who==='others'&&x.yieldMl?x.yieldMl+' mL':''],[hasOverride(x)?'Caffeine logged':'Est. caffeine',mgLabel(mg(x))]]
  const bagRows=[['Roaster',x.roaster],['Origin',[x.region,x.country].filter(Boolean).join(', ')],['Producer',x.farmer],['Variety',x.variety],['Process',x.method],['Roast level',x.roastLevel],['Roast date',x.roast&&dateText(x.roast)],['Bean rest',x.roast&&restLabel(x)],['Bag size',x.bagSize&&x.bagSize+' g'],[bagName(x),a.state+' · '+count(a.list.length,'brew')],['Bag rating',a.rated?a.score:'']]
  return '<div class=detailSheet tabindex="0" role=region aria-label="Brew details">'+
- '<div class=detailDate>'+icon('cal')+esc(dateText(x.date))+(x.brewRating?'<strong>★ '+esc(x.brewRating)+' / 5</strong>':'')+'</div>'+
+ '<div class=detailDate>'+icon('cal')+esc(madeLabel(x))+(x.brewRating?'<strong>★ '+esc(x.brewRating)+' / 5</strong>':'')+'</div>'+
  detailMetrics(metrics)+
  detailGroup('Recipe',recipeRows)+detailGroup('Pour structure',pours.map(([k,v])=>[v,x[k]]))+detailGroup('My intake',personal)+radar([x])+
  (x.brewNotes?'<section><h3>Brew notes</h3><p class=brewNote>'+esc(x.brewNotes)+'</p></section>':'')+
@@ -228,7 +333,7 @@ const joined=xs=>esc(xs.filter(Boolean).join(' · '))
 const bagName=x=>"Bag "+String(x.bagId||"").slice(-5).toUpperCase()
 function first(id){return Math.min(...logs.filter(y=>y.bagId===id).map(y=>y.id))}
 function stats(x){
- const list=logs.filter(y=>forCoffee(x,y)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
+ const list=logs.filter(y=>forCoffee(x,y)).sort(newestMade)
  const used=fmt(list.reduce((s,b)=>s+num(b.dose),0)),rated=list.map(b=>ratingValue(b.brewRating)).filter(Boolean)
  const average=rated.length?(rated.reduce((a,b)=>a+b,0)/rated.length).toFixed(2):''
  const score=average?'★ '+average+' / 5':'Unrated'
@@ -251,7 +356,7 @@ function reuse(id){
  d={...fresh(),...metaFrom(bag||{}),...recipe,repeatOf:id,previousDraft,id:null,addedAt:null,recipient:'me',seconds:0,brewRating:null,autoYield:true,brewNotes:'',nextTime:''}
  store();go(0)
 }
-function recipe(x){return '<button class=recipe onclick="edit('+x.id+')"><span>'+joined([dateText(x.date),addedLabel(x),portionSummary(x),restLabel(x),x.vessel,costLabel(x),x.brewRating?'★ '+x.brewRating+'/5':'Unrated'])+'</span><small>'+joined([x.dose+' g coffee',x.water+' g water','1:'+x.ratio,x.grinder,x.setting,...waterInfo(x),parts(x.seconds).join(':')])+'</small>'+(x.brewNotes?'<small class=brewNote>'+esc(x.brewNotes)+'</small>':'')+'</button>'}
+function recipe(x){return '<button class=recipe onclick="edit('+x.id+')"><span>'+joined([madeLabel(x),addedLabel(x),portionSummary(x),restLabel(x),x.vessel,costLabel(x),x.brewRating?'★ '+x.brewRating+'/5':'Unrated'])+'</span><small>'+joined([x.dose+' g coffee',x.water+' g water','1:'+x.ratio,x.grinder,x.setting,...waterInfo(x),parts(x.seconds).join(':')])+'</small>'+(x.brewNotes?'<small class=brewNote>'+esc(x.brewNotes)+'</small>':'')+'</button>'}
 function overview(x){
  const a=stats(x)
  return productLink(x)+'<p>'+joined([bagName(x),priceLabel(x),x.purchased&&'Purchased '+dateText(x.purchased),x.region,x.country,x.farmer,roasterLabel(x),x.method,...profile(x),x.roast&&'Roasted '+dateText(x.roast)])+'</p>'+(a.resting?'<div class=summarybox><strong>'+restLabel({roast:x.roast,date:today()})+'</strong><p>Unopened · Open this bag when you’re ready to brew.</p></div>':'<div class=summarybox><strong>'+a.score+'</strong> · '+a.rated+' of '+count(a.list.length,'brew')+' rated<p>'+joined([a.state,a.used+' g used',bagCostInfo(x,a),x.bagSize&&x.bagSize+' g bag',!a.done&&x.bagSize&&fmt(Math.max(0,x.bagSize-a.used))+' g left'])+'</p>'+(x.bagSize?'<progress max="100" value="'+(a.done?100:Math.min(100,100*a.used/num(x.bagSize)))+'"></progress>':'')+'</div>')
@@ -264,7 +369,7 @@ function bagDetails(x,a){
  const roast=[['Resting target',targetText(x)],['Caffeine',x.cafType],['Roast level',x.roastLevel],['Roast date',x.roast&&dateText(x.roast)],['Bean rest',!a.done&&x.roast&&restLabel({roast:x.roast,date:today()})]]
  const cost=n&&size&&priceKnown(x)?a.list.reduce((s,b)=>s+doseCost(x,b.dose),0):null
  const purchase=[['Purchased',x.purchased&&dateText(x.purchased)],['Bag size',!a.done&&!a.resting&&size&&size+' g'],['Bag price',!a.resting&&priceLabel(x)],['Cost brewed',cost!==null&&money(cost)],['Avg. per brew',cost!==null&&money(cost/n)]]
- const history=a.list.map(b=>'<button type=button class=bagBrew onclick="edit('+b.id+')"><span><b>'+esc(b.vessel)+'</b><small>'+joined([dateText(b.date),b.dose&&b.dose+' g',b.ratio&&'1:'+b.ratio,b.seconds&&parts(b.seconds).join(':')])+'</small></span><strong>'+(b.brewRating?'★ '+esc(b.brewRating):'')+'</strong><span aria-hidden=true>›</span></button>').join('')
+ const history=a.list.map(b=>'<button type=button class=bagBrew onclick="edit('+b.id+')"><span><b>'+esc(b.vessel)+'</b><small>'+joined([madeLabel(b),b.dose&&b.dose+' g',b.ratio&&'1:'+b.ratio,b.seconds&&parts(b.seconds).join(':')])+'</small></span><strong>'+(b.brewRating?'★ '+esc(b.brewRating):'')+'</strong><span aria-hidden=true>›</span></button>').join('')
  return '<div class="detailSheet bagSheet" tabindex="0" role=region aria-label="Coffee bag details">'+
  '<div class=detailDate>'+icon('bean')+joined([a.state,bagName(x)])+(a.rated?'<strong>'+esc(a.score)+'</strong>':'')+'</div>'+
  detailMetrics(metrics)+(size&&!a.resting?'<progress aria-label="Bag used" max="100" value="'+(a.done?100:Math.min(100,100*a.used/size))+'"></progress>':'')+
@@ -542,7 +647,7 @@ function brewRow(x){
  const method=esc(x.vessel)
  const facts=[x.dose&&x.dose+' g','1:'+x.ratio,x.seconds&&parts(x.seconds).join(':'),x.roast&&restLabel(x),doseCost(x,x.dose)!==null&&costLabel(x)].filter(Boolean)
  return swipeCard('brew',x.id,'<article class="card brewRow"><button type=button class=brewMain onclick="edit('+x.id+')">'+
- '<span class=brewTop><b>'+esc(x.name||x.country||'Coffee')+'</b><time>'+esc(dateText(x.date))+'</time></span>'+
+ '<span class=brewTop><b>'+esc(x.name||x.country||'Coffee')+'</b><time>'+esc(dateText(x.date))+'<span>'+esc(madeClock(x))+'</span></time></span>'+
  '<span class=brewMethod>'+icon('cone')+'<span>'+method+'</span><span class=brewWho>'+esc(portionSummary(x))+'</span>'+(x.brewRating?'<strong>★ '+esc(x.brewRating)+'</strong>':'')+'</span>'+
  '<span class=brewFacts>'+facts.map(v=>'<span>'+esc(v)+'</span>').join('')+'</span></button>'+
  '<div class=brewBottom><span>'+esc(addedLabel(x))+'</span></div></article>')

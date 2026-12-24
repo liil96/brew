@@ -73,7 +73,7 @@ function freezer(id,i,changes={}){
 }
 function bestBrew(a){
  const best=a.list.filter(b=>ratingValue(b.brewRating)).sort((x,y)=>y.brewRating-x.brewRating)[0]
- return best?'<section><h3>Best brew</h3><button class=bagBrew onclick="edit('+best.id+')"><span>'+esc(best.vessel)+'<small>'+joined([dateText(best.date),'1:'+best.ratio,best.setting])+'</small></span><strong>★ '+esc(best.brewRating)+'</strong>›</button></section>':''
+ return best?'<section><h3>Best brew</h3><button class=bagBrew onclick="edit('+best.id+')"><span>'+esc(best.vessel)+'<small>'+joined([madeLabel(best),'1:'+best.ratio,best.setting])+'</small></span><strong>★ '+esc(best.brewRating)+'</strong>›</button></section>':''
 }
 function options(values,selected){
  return values.map(([id,title])=>'<option value="'+esc(id)+'" '+(String(id)===String(selected)?'selected':'')+'>'+esc(title)+'</option>').join('')
@@ -89,7 +89,7 @@ function matches(x){
 }
 let calendarMonth='',dayFilter=''
 function renderJournal(){
- const list=[...logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)
+ const list=[...logs].sort(newestMade)
  main.insertAdjacentHTML('beforeend',pendingPanel()+searchTools(list)+'<div class="row tools"><button class=soft id=calendar>Calendar</button><button class=soft id=compare '+(list.length<2?'disabled':'')+'>Compare brews</button></div><div id=monthView></div><div id=journalRows></div>')
  const paint=()=>{
  const found=list.filter(matches),visible=found.filter(x=>dayFilter?x.date===dayFilter:!calendarMonth||x.date.startsWith(calendarMonth))
@@ -111,7 +111,7 @@ function renderJournal(){
  paint()
 }
 function compareDialog(list){
- const opts=list.map((x,i)=>[x.id,(i+1)+'. '+(x.name||x.country)+' · '+dateText(x.date)+' · '+x.vessel])
+ const opts=list.map((x,i)=>[x.id,(i+1)+'. '+(x.name||x.country)+' · '+madeLabel(x)+' · '+x.vessel])
  show('Compare brews','<div class=detailSheet><div class=comparePick>'+['A','B'].map((k,i)=>'<label>Brew '+k+'<select id="brew'+k+'">'+options(opts,list[i].id)+'</select></label>').join('')+'</div><div id=differences></div></div>')
  function compare(){
  const pair=['A','B'].map(k=>list.find(b=>b.id===+$('#brew'+k).value))
@@ -124,7 +124,7 @@ function compareDialog(list){
  $('#brewA').onchange=$('#brewB').onchange=compare;compare()
 }
 function lastBrew(){
- const x=logs.filter(b=>{const bag=inventory.find(y=>forCoffee(b,y));return bag&&!bag.frozen&&!stats(bag).done&&!stats(bag).resting}).sort((a,b)=>b.id-a.id)[0]
+ const x=logs.filter(b=>{const bag=inventory.find(y=>forCoffee(b,y));return bag&&!bag.frozen&&!stats(bag).done&&!stats(bag).resting}).sort(newestMade)[0]
  return x?'<button class="soft quick" onclick="reuse('+x.id+')">'+icon('reset')+'Repeat last · '+esc(x.name||x.country)+'</button>':''
 }
 function groups(list,key){

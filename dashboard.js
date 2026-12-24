@@ -170,7 +170,7 @@ const dashboard=(()=>{
   const first=p.scores.slice().sort((a,b)=>b.brewRating-a.brewRating||b.id-a.id)[0]
   if(!first)return empty('Rate a brew to start your personal records.')
   const best=scoreRows(p.list,x=>x.bagId)[0],coffee=best[3][0]
-  return '<button class=dsLine onclick="edit('+first.id+')"><span><small>Highest-rated brew</small>'+esc(label(first))+'<small>'+joined([first.vessel,dateText(first.date)])+'</small></span><b>'+stars(first.brewRating)+'</b></button>'+
+  return '<button class=dsLine onclick="edit('+first.id+')"><span><small>Highest-rated brew</small>'+esc(label(first))+'<small>'+joined([first.vessel,madeLabel(first)])+'</small></span><b>'+stars(first.brewRating)+'</b></button>'+
    '<div class=dsLine><span><small>Highest bag average</small>'+esc(label(coffee))+'<small>'+best[2]+'</small></span><b>'+stars(best[1])+'</b></div>'
  }
  function calendar(p,end=p.to){
@@ -275,10 +275,10 @@ const dashboard=(()=>{
    }).join('')+'</div></div><p id=binInfo class=dsNote aria-live=polite></p>'+intakeSummary()
  }
  function hours(p){
-  const entries=p.list.filter(x=>addedTime(x)&&mg(x)>0)
+  const entries=p.list.filter(x=>madeMinute(x)!=null&&mg(x)>0)
   const slots=['12–6 AM','6 AM–12 PM','12–6 PM','6 PM–12 AM']
-  return note('Based on when you added the brew, which may differ from when you drank it.')+ranking(slots.map((title,i)=>{
-   const rows=entries.filter(x=>Math.floor(new Date(addedTime(x)).getHours()/6)===i)
+  return note('Based on brew time. Older entries use the time they were added.')+ranking(slots.map((title,i)=>{
+   const rows=entries.filter(x=>Math.floor(madeMinute(x)/360)===i)
    return [title,sum(rows,mg),count(rows.length,'brew')]
   }),mgLabel)
  }
@@ -321,7 +321,7 @@ const dashboard=(()=>{
   return note('Average rating divided by average brew cost. Higher means more stars per OMR.')+ranking(rows,x=>fmt(x)+' ★ / OMR')+'<h3>Rating by brew cost</h3>'+interactive(scoreRows(p.known,x=>money(doseCost(x,x.dose))).sort((a,b)=>parseFloat(a[0])-parseFloat(b[0])))
  }
  function costs(p){
-  return fold(p.list.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<button class=dsLine onclick="edit('+x.id+')"><span>'+esc(label(x))+'<small>'+joined([dateText(x.date),x.vessel,g(num(x.dose))])+'</small></span><b>'+cash(doseCost(x,x.dose))+'</b></button>'),8)||empty()
+  return fold(p.list.slice().sort(newestMade).map(x=>'<button class=dsLine onclick="edit('+x.id+')"><span>'+esc(label(x))+'<small>'+joined([madeLabel(x),x.vessel,g(num(x.dose))])+'</small></span><b>'+cash(doseCost(x,x.dose))+'</b></button>'),8)||empty()
  }
  function recapStats(m){
   const p=monthData(m)

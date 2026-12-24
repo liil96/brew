@@ -1,5 +1,6 @@
 const brewLocale=(()=>{
-const labels={
+const labels={"Time of day": ["وقت التحضير", "Hora de preparación", "Ora di preparazione", "Hora do preparo"], "Hour": ["الساعة", "Hora", "Ora", "Hora"], "Minute": ["الدقيقة", "Minuto", "Minuto", "Minuto"], "AM or PM": ["صباحًا أو مساءً", "AM o PM", "AM o PM", "AM ou PM"], "Editable for 24 hours after the first save.": ["يمكن تعديل التاريخ والوقت خلال 24 ساعة من الحفظ الأول.", "Puedes editar la fecha y la hora durante 24 horas desde el primer guardado.", "Puoi modificare data e ora per 24 ore dal primo salvataggio.", "Você pode alterar a data e a hora por 24 horas após o primeiro registro."], "Date and time locked 24 hours after saving.": ["لا يمكن تعديل التاريخ والوقت بعد مرور 24 ساعة على الحفظ.", "La fecha y la hora se bloquean 24 horas después de guardar.", "Data e ora si bloccano dopo 24 ore dal salvataggio.", "A data e a hora ficam bloqueadas 24 horas após o registro."], "Choose a brew date and time that is not in the future.": ["لا يمكن اختيار تاريخ أو وقت في المستقبل.", "La fecha y la hora no pueden ser futuras.", "Data e ora non possono essere future.", "A data e a hora não podem ser futuras."], "Based on brew time. Older entries use the time they were added.": ["حسب وقت التحضير. يُستخدم وقت الإضافة للسجلات القديمة.", "Según la hora de preparación. Los registros antiguos usan la hora de registro.", "In base all’ora di preparazione. Per le voci precedenti si usa l’ora di inserimento.", "Com base na hora do preparo. Entradas antigas usam o horário do registro."],
+
  "Browser storage unavailable. Export a backup before closing.": [
   "تعذر التخزين. صدّر نسخة قبل الإغلاق",
   "No hay espacio disponible. Exporta una copia antes de cerrar",
@@ -3731,7 +3732,14 @@ function apply(node){
   if(!el||!node.data.trim()||el.closest('script,style,textarea,.brewNote,.flavour,.brewTop>b,.bagHead>b,#bagIdPick:not(.muted),[translate=no],.world'))return
   if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.value=el.textContent
   const old=cache.get(node),original=old?.result===node.data?old.original:node.data
-  const result=tr(original)
+  let result=tr(original)
+  // Title-case interface strings only. Keep symbols, units and free text intact.
+  if(!el.closest('.detailSheet dd,.brewNote,.flavour,.brewTop,.bagHead') && el.closest('h1,h2,h3,h4,legend,summary,b,button,label,option,dt,.label,.dsCard,.detailMetrics,.brewWho,nav,#estimate')){
+   const title=text=>text.replace(/(^|[\s/·(–-])(\p{Ll}[\p{L}\p{M}]*)/gu,(_,gap,word)=>
+     gap+(/^(g|kg|mg|ml|mL|min|sec|s|x)$/.test(word)?word:word[0].toLocaleUpperCase(locale())+word.slice(1)))
+   if(Object.hasOwn(labels,original.trim()))result=title(result)
+   else if(original.includes(' · '))result=original.split(' · ').map((part,i)=>i===0&&Object.hasOwn(labels,part.trim())?title(tr(part)):tr(part)).join(' · ')
+  }
   cache.set(node,{original,result})
   if(result!==node.data)node.data=result
  }else if(node.nodeType===1){
