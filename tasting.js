@@ -1,8 +1,11 @@
 // Reminder timestamps belong to the saved brew, so they travel with the journal.
 // A saved preference is resolved once into an absolute deadline for each brew.
-const tasteDelays=[['30','30 minutes'],['60','1 hour'],['120','2 hours'],['evening','Evening · 7:00 PM']]
+const tasteDelays=['5','10','30']
 const reminderStrings={
  default:['Default For New Brews','الإعداد الافتراضي للتحضيرات الجديدة','Predeterminado Para Nuevas Preparaciones','Predefinito Per Nuove Preparazioni','Padrão Para Novos Preparos'],
+ choice:['Custom','مخصص','Personalizado','Personalizzato','Personalizado'],
+ type:['Schedule','الجدولة','Programación','Programmazione','Programação'],
+ short:['min','دقائق','min','min','min'],
  custom:['Custom Delay','مدة مخصصة','Intervalo Personalizado','Intervallo Personalizzato','Intervalo Personalizado'],
  clock:['Specific Time','وقت محدد','Hora Específica','Orario Specifico','Horário Específico'],
  off:['Off For New Brews','إيقاف للتحضيرات الجديدة','Desactivar Para Nuevas Preparaciones','Disattiva Per Nuove Preparazioni','Desativar Para Novos Preparos'],
@@ -21,7 +24,14 @@ function reminderText(key){
 }
 function defaultDelay(){
  const mode=localStorage.brewTasteDelay
- return [...tasteDelays.map(row=>row[0]),'custom','clock','off'].includes(mode)?mode:'60'
+ // Retain explicit defaults from the earlier preset menu as custom times.
+ if(['60','120','evening'].includes(mode)){
+  const next=mode==='evening'?'clock':'custom'
+  localStorage['brewReminder_'+next]=next==='clock'?'1140':mode
+  localStorage.brewTasteDelay=next
+  return next
+ }
+ return [...tasteDelays,'custom','clock','off'].includes(mode)?mode:'10'
 }
 function reminderValue(mode){
  const v=Number(localStorage['brewReminder_'+mode])
@@ -29,24 +39,25 @@ function reminderValue(mode){
 }
 function tastingTime(delay,now=Date.now(),value=reminderValue(delay)){
  if(delay==='off')return null
- if(delay==='evening'||delay==='clock'){
-  const minute=delay==='evening'?1140:value
+ if(delay==='clock'){
+  const minute=value
   const at=new Date(now)
   at.setHours(Math.floor(minute/60),minute%60,0,0)
   if(at.getTime()<=now)at.setDate(at.getDate()+1)
   return at.getTime()
  }
- return now+(delay==='custom'?value:[30,60,120].includes(Number(delay))?Number(delay):60)*60000
+ return now+(delay==='custom'?value:tasteDelays.includes(String(delay))?Number(delay):10)*60000
 }
 function reminderPicker(kind,base=Date.now()){
  const settings=kind==='default'
- const mode=defaultDelay()==='off'&&!settings?'60':defaultDelay()
- const values=[...tasteDelays,['custom',reminderText('custom')],['clock',reminderText('clock')]]
+ const mode=defaultDelay()==='off'&&!settings?'10':defaultDelay()
+ const values=tasteDelays.map(n=>[n,n+' '+(n==='30'&&document.documentElement.lang==='ar'?'دقيقة':reminderText('short'))])
+ values.push(['custom',reminderText('choice')])
  if(settings)values.push(['off',reminderText('off')])
  const id=settings?'tasteDefault':'tasteDelay'
  return '<div class="reminderPicker" style="margin:14px 0;min-width:0" data-kind="'+kind+'" data-base="'+base+'">'+
- '<label style="display:block;margin:0"><span translate=no>'+reminderText(kind)+'</span><select id="'+id+'">'+options(values,mode)+'</select></label>'+
- '<div class=reminderInputs>'+reminderInputs(mode)+'</div>'+
+ '<label style="display:block;margin:0"><span translate=no>'+reminderText(kind)+'</span><select translate=no id="'+id+'">'+options(values,mode==='clock'?'custom':mode)+'</select></label>'+
+ '<div class=reminderInputs style="display:grid;gap:4px;margin-top:8px">'+reminderInputs(mode)+'</div>'+
  '<small translate=no aria-live=polite style="display:block;margin:9px 0 0;color:var(--secondary);line-height:1.45" id=tasteWhen>'+reminderPreview(kind,mode,base)+'</small></div>'
 }
 function reminderInputs(mode){
@@ -56,7 +67,8 @@ function reminderInputs(mode){
   return '<label style="display:block;margin:0;min-width:0;font-size:13px" translate=no>'+reminderText(key)+'<select style="appearance:auto;background-image:none;width:100%;padding:0 6px;text-align:center;min-width:0" data-unit="'+key+'">'+options(values,chosen)+'</select></label>'
  }
  const nums=(start,n)=>Array.from({length:n},(_,i)=>[start+i,String(start+i).padStart(2,'0')])
- return '<div dir=ltr style="display:grid;grid-template-columns:repeat('+(clock?3:2)+',minmax(0,1fr));align-items:end;gap:8px;margin-top:12px">'+
+ return field('type',[['custom',reminderText('custom')],['clock',reminderText('clock')]],mode)+
+ '<div dir=ltr style="display:grid;grid-template-columns:repeat('+(clock?3:2)+',minmax(0,1fr));align-items:end;gap:8px;margin-top:12px">'+
  field(clock?'hour':'hours',clock?nums(1,12):nums(0,24),clock?h%12||12:h)+
  field(clock?'minute':'minutes',nums(0,60),v%60)+
  (clock?field('period',[[0,'AM'],[720,'PM']],v>=720?720:0):'')+'</div>'
@@ -65,21 +77,24 @@ function reminderPreview(kind,mode,base,value){
  if(mode==='off')return reminderText('disabled')
  return reminderText(kind==='default'?'preview':'next')+' · '+esc(tastingClock(tastingTime(mode,base,value)))
 }
+function pickerMode(root){
+ return root.querySelector('[data-unit="type"]')?.value||root.querySelector('select').value
+}
 function readReminder(root){
- const mode=root.querySelector('select').value
+ const mode=pickerMode(root)
  const part=key=>Number(root.querySelector('[data-unit="'+key+'"]').value)
  if(mode==='clock')return part('hour')%12*60+part('minute')+part('period')
  if(mode==='custom')return part('hours')*60+part('minutes')
 }
 function selectedReminder(base=Date.now()){
  const root=$('#tasteDelay').closest('.reminderPicker')
- return tastingTime($('#tasteDelay').value,base,readReminder(root))
+ return tastingTime(pickerMode(root),base,readReminder(root))
 }
 document.addEventListener('change',event=>{
  const select=event.target,root=select.closest('.reminderPicker')
  if(!root)return
- const main=root.querySelector('select'),mode=main.value,kind=root.dataset.kind
- if(main===select)root.querySelector('.reminderInputs').innerHTML=reminderInputs(mode)
+ const main=root.querySelector('select'),mode=select===main?main.value:pickerMode(root),kind=root.dataset.kind
+ if(main===select||select.dataset.unit==='type')root.querySelector('.reminderInputs').innerHTML=reminderInputs(mode)
  let value=readReminder(root)
  if(mode==='custom'&&value===0){
   root.querySelector('[data-unit="minutes"]').value='1'
