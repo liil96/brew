@@ -1,5 +1,5 @@
 const brewLocale=(()=>{
-const labels={"Aroma": ["الرائحة", "Aroma", "Aroma", "Aroma"], "Uniformity": ["التجانس", "Uniformidad", "Uniformità", "Uniformidade"], "Mouthfeel": ["الإحساس في الفم", "Sensación en boca", "Sensazione in bocca", "Sensação na boca"], "Finish": ["المذاق الختامي", "Final", "Finale", "Finalização"], "Previous scores": ["التقييمات السابقة", "Puntuaciones anteriores", "Punteggi precedenti", "Notas anteriores"],
+const labels={"Week starts on":["بداية الأسبوع","La semana empieza el","Inizio settimana","Início da semana"],"Aroma": ["الرائحة", "Aroma", "Aroma", "Aroma"], "Uniformity": ["التجانس", "Uniformidad", "Uniformità", "Uniformidade"], "Mouthfeel": ["الإحساس في الفم", "Sensación en boca", "Sensazione in bocca", "Sensação na boca"], "Finish": ["المذاق الختامي", "Final", "Finale", "Finalização"], "Previous scores": ["التقييمات السابقة", "Puntuaciones anteriores", "Punteggi precedenti", "Notas anteriores"],
 "Time of day": ["وقت التحضير", "Hora de preparación", "Ora di preparazione", "Hora do preparo"], "Hour": ["الساعة", "Hora", "Ora", "Hora"], "Minute": ["الدقيقة", "Minuto", "Minuto", "Minuto"], "AM or PM": ["صباحًا أو مساءً", "AM o PM", "AM o PM", "AM ou PM"], "Editable for 24 hours after the first save.": ["يمكن تعديل التاريخ والوقت خلال 24 ساعة من الحفظ الأول.", "Puedes editar la fecha y la hora durante 24 horas desde el primer guardado.", "Puoi modificare data e ora per 24 ore dal primo salvataggio.", "Você pode alterar a data e a hora por 24 horas após o primeiro registro."], "Date and time locked 24 hours after saving.": ["لا يمكن تعديل التاريخ والوقت بعد مرور 24 ساعة على الحفظ.", "La fecha y la hora se bloquean 24 horas después de guardar.", "Data e ora si bloccano dopo 24 ore dal salvataggio.", "A data e a hora ficam bloqueadas 24 horas após o registro."], "Choose a brew date and time that is not in the future.": ["لا يمكن اختيار تاريخ أو وقت في المستقبل.", "La fecha y la hora no pueden ser futuras.", "Data e ora non possono essere future.", "A data e a hora não podem ser futuras."], "Based on brew time. Older entries use the time they were added.": ["حسب وقت التحضير. يُستخدم وقت الإضافة للسجلات القديمة.", "Según la hora de preparación. Los registros antiguos usan la hora de registro.", "In base all’ora di preparazione. Per le voci precedenti si usa l’ora di inserimento.", "Com base na hora do preparo. Entradas antigas usam o horário do registro."],
 
  "Browser storage unavailable. Export a backup before closing.": [
@@ -3783,20 +3783,36 @@ document.addEventListener('input',e=>{
   if(value!==el.value)el.value=value
  }
 },true)
+function weekStart(){
+ const n=Number(localStorage.brewWeekStart)
+ return Number.isInteger(n)&&n>=0&&n<7?n:0
+}
+function weekOptions(){
+ const names=new Intl.DateTimeFormat(locale(),{weekday:'long',timeZone:'UTC'})
+ return Array.from({length:7},(_,i)=>{
+  const day=names.format(Date.UTC(2023,0,1+i))
+  return '<option value="'+i+'" '+(i===weekStart()?'selected':'')+'>'+day[0].toLocaleUpperCase(locale())+day.slice(1)+'</option>'
+ }).join('')
+}
+function weekHeader(date){
+ const start=weekStart(),days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+ const labels=days.map((_,i)=>'<span>'+days[(start+i)%7]+'</span>').join('')
+ return labels+'<span aria-hidden="true"></span>'.repeat((date.getUTCDay()-start+7)%7)
+}
 function panel(){
  const names=new Intl.DisplayNames(locale(),{type:'currency'})
  const currencyName=c=>{
   const label=names.of(c)
   return label===c?({XCG:'Caribbean guilder',ZWG:'Zimbabwe Gold',SLE:'Sierra Leonean leone'}[c]||c):label
  }
- return '<div class="regional"><label>Language<select id=brewLanguage translate=no>'+Object.entries(languages).map(([k,v])=>'<option value="'+k+'" '+(k===lang?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Currency<select id=brewCurrency translate=no>'+codes.map(c=>'<option value="'+c+'" '+(c===currency?'selected':'')+'>'+c+' · '+currencyName(c)+'</option>').join('')+'</select></label><small>All prices use this currency. Changing it keeps the same numbers. No exchange rates are applied.</small></div>'
+ return '<div class="regional"><label>Language<select id=brewLanguage translate=no>'+Object.entries(languages).map(([k,v])=>'<option value="'+k+'" '+(k===lang?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Currency<select id=brewCurrency translate=no>'+codes.map(c=>'<option value="'+c+'" '+(c===currency?'selected':'')+'>'+c+' · '+currencyName(c)+'</option>').join('')+'</select></label><small>All prices use this currency. Changing it keeps the same numbers. No exchange rates are applied.</small><label>Week starts on<select id=brewWeekStart translate=no>'+weekOptions()+'</select></label></div>'
 }
 function wire(){
- for(const key of ['brewLanguage','brewCurrency']){
+ for(const key of ['brewLanguage','brewCurrency','brewWeekStart']){
   document.getElementById(key).onchange=e=>{
    localStorage[key]=e.target.value
    if(key==='brewLanguage')lang=e.target.value
-   else currency=e.target.value
+   else if(key==='brewCurrency')currency=e.target.value
    direction()
    const top=window.scrollY
    if(!document.querySelector('#bagForm'))render()
@@ -3811,5 +3827,5 @@ function money(amount){
  const digits=new Intl.NumberFormat(locale(),{style:'currency',currency}).resolvedOptions().minimumFractionDigits
  return Number(amount).toLocaleString(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits})+' '+currency
 }
-return {tr,locale,panel,wire,money,quant,get currency(){return currency},country:s=>regions.get(norm(String(s||'')))}
+return {tr,locale,panel,wire,weekHeader,money,quant,get currency(){return currency},country:s=>regions.get(norm(String(s||'')))}
 })()

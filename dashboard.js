@@ -173,25 +173,28 @@ const dashboard=(()=>{
   return '<button class=dsLine onclick="edit('+first.id+')"><span><small>Highest-rated brew</small>'+esc(label(first))+'<small>'+joined([first.vessel,madeLabel(first)])+'</small></span><b>'+stars(first.brewRating)+'</b></button>'+
    '<div class=dsLine><span><small>Highest bag average</small>'+esc(label(coffee))+'<small>'+best[2]+'</small></span><b>'+stars(best[1])+'</b></div>'
  }
- function calendar(p,end=p.to){
-  const days=new Map(groups(p.list,x=>x.date).map(([day,set])=>[day,set.length]))
+ let activityMonth=''
+ function calendar(p){
+  const m=activityMonth||p.to.slice(0,7),start=m+'-01'
+  const first=new Date(start+'T00:00:00Z')
+  const adjacent=step=>{
+   const date=new Date(first)
+   date.setUTCMonth(date.getUTCMonth()+step)
+   return date.toISOString().slice(0,7)
+  }
+  const next=adjacent(1),end=shiftDay(next+'-01',-1),now=today()
+  const rows=logs.filter(x=>x.date>=start&&x.date<=end)
+  const days=new Map(groups(rows,x=>x.date).map(([day,set])=>[day,set.length]))
   const high=Math.max(1,...days.values())
-  const weekday=d=>new Date(d).getUTCDay()
-  const sunday=shiftDay(p.from,-weekday(p.from))
-  const last=shiftDay(end,6-weekday(end))
-  const start=p.days>35&&nDays(sunday,last)>35?shiftDay(last,-34):sunday
-  const from=start<p.from?p.from:start
-  const nav=(date,enabled,label,glyph)=>'<button aria-label="'+label+'" data-weekend="'+date+'" '+(enabled?'':'disabled')+'>'+glyph+'</button>'
-  const dateLabel=d=>new Date(d+'T12:00').toLocaleDateString(brewLocale.locale(),{day:'numeric',month:'short'})
-  const span=dateLabel(from)+' – '+dateText(end)
-  const heading=p.days>35?'<div class=dsWeeks>'+nav(shiftDay(start,-1),start>sunday,'Earlier weeks','‹')+'<b aria-live="polite">'+span+'</b>'+nav(shiftDay(last,35),end<p.to,'Later weeks','›')+'</div>':''
-  const headers=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>'<span>'+d+'</span>').join('')
-  const cells=Array.from({length:nDays(start,last)},(_,i)=>{
-   const day=shiftDay(start,i),n=days.get(day)||0,number=Number(day.slice(-2))
-   if(day<p.from||day>p.to)return '<span class=dsOutside aria-hidden=true>'+number+'</span>'
-   return '<button style="--power:'+100*n/high+'%" data-daypick="'+day+'" aria-label="'+dateText(day)+' · '+count(n,'brew')+'">'+(number===1?'<small>'+monthName(day.slice(0,7)).split(' ')[0]+'</small>':'')+number+'</button>'
+  const nav=(target,label,glyph,disabled)=>'<button aria-label="'+label+'" data-activity-month="'+target+'" '+(disabled?'disabled':'')+'>'+glyph+'</button>'
+  const title=first.toLocaleDateString(brewLocale.locale(),{month:'long',year:'numeric',timeZone:'UTC'})
+  const heading='<div class=dsWeeks>'+nav(adjacent(-1),'Previous month','‹',m<='0001-01')+'<b aria-live="polite">'+esc(title)+'</b>'+nav(next,'Next month','›',next>now.slice(0,7))+'</div>'
+  const cells=Array.from({length:nDays(start,end)},(_,i)=>{
+   const day=shiftDay(start,i),n=days.get(day)||0
+   const state=day>now?' disabled style="--power:0%;opacity:.65"':(day===now?' aria-current="date"':'')+' style="--power:'+100*n/high+'%;'+(day===now?'outline:2px solid var(--accent);outline-offset:1px':'')+'"'
+   return '<button'+state+' data-daypick="'+day+'" aria-label="'+dateText(day)+' · '+count(n,'brew')+'">'+(i+1)+'</button>'
   }).join('')
-  return '<div class=dsActivity>'+note(count(days.size,'active day')+' · '+count(p.list.length,'brew'))+heading+'<div class=dsHeat>'+headers+cells+'</div>'+note('Brighter days have more brews. Tap a date to see them.')+'</div>'
+  return '<div class=dsActivity>'+heading+note(count(days.size,'active day')+' · '+count(rows.length,'brew'))+'<div class=dsHeat>'+brewLocale.weekHeader(first)+cells+'</div>'+note('Brighter days have more brews. Tap a date to see them.')+'</div>'
  }
  function monthData(m){
   const start=m+'-01',last=new Date(Date.parse(start))
@@ -387,7 +390,7 @@ const dashboard=(()=>{
    e.preventDefault()
    const [a,b]=[...e.target.querySelectorAll('input')].map(x=>x.value)
    if(a>b||nDays(a,b)>3660)return alert('Choose a valid period of up to ten years.')
-   custom=[a,b];range='Custom';month=''
+   custom=[a,b];range='Custom';month='';activityMonth=''
    remember('brewDates',custom);remember('brewWindow',range);modal.close();paint()
   }
  }
@@ -407,7 +410,7 @@ const dashboard=(()=>{
    show('Summary period','<div class="scroll options">'+Object.entries(spans).map(([k,n])=>'<button data-range="'+k+'">'+k+'<small>'+(n>0?'Last '+n+' days':n===0?'From your first record':'Choose dates')+'</small></button>').join('')+'</div>')
    modal.querySelectorAll('[data-range]').forEach(el=>el.onclick=()=>{
     if(el.dataset.range==='Custom')return dates()
-    range=el.dataset.range;month='';remember('brewWindow',range);modal.close();paint()
+    range=el.dataset.range;month='';activityMonth='';remember('brewWindow',range);modal.close();paint()
    })
   }
   $('#dsLayout').onclick=customise
@@ -431,10 +434,11 @@ const dashboard=(()=>{
    else if(a.bininfo){
     bins.forEach(b=>b.setAttribute('aria-pressed',b===el))
     $('#binInfo').textContent=a.bininfo
-   }else if(a.weekend){
-    el.closest('.dsActivity').outerHTML=calendar(p,a.weekend>p.to?p.to:a.weekend)
+   }else if(a.activityMonth){
+    activityMonth=a.activityMonth
+    el.closest('.dsActivity').outerHTML=calendar(p)
    }else if(a.daypick||a.group!=null){
-    const [name,list]=a.daypick?[dateText(a.daypick),p.list.filter(x=>x.date===a.daypick)]:detailRows[+a.group]
+    const [name,list]=a.daypick?[dateText(a.daypick),logs.filter(x=>x.date===a.daypick).sort(newestMade)]:detailRows[+a.group]
     show(esc(name),'<div class=detailSheet>'+(list.map(recipe).join('')||empty('No brews logged on this day.'))+'</div>')
    }else if(['shareMonth','downloadMonth'].includes(el.id))shareMonth(el.id==='downloadMonth').catch(()=>alert('Unable to create the recap. Try Save PNG.'))
   }

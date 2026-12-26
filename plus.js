@@ -102,7 +102,7 @@ function renderJournal(){
  const area=$('#monthView')
  if(!calendarMonth){area.innerHTML='';return}
  const start=calendarMonth+'-01',date=new Date(start+'T12:00:00Z'),days=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()
- area.innerHTML='<div class=card><div class=row><button id=prior aria-label="Previous month">‹</button><b>'+date.toLocaleDateString(brewLocale.locale(),{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button id=later aria-label="Next month">›</button></div><div class=calendarGrid>'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(t=>'<span>'+t+'</span>').join('')+'<span></span>'.repeat(date.getUTCDay())+Array.from({length:days},(_,i)=>{
+ area.innerHTML='<div class=card><div class=row><button id=prior aria-label="Previous month">‹</button><b>'+date.toLocaleDateString(brewLocale.locale(),{month:'long',year:'numeric',timeZone:'UTC'})+'</b><button id=later aria-label="Next month">›</button></div><div class=calendarGrid>'+brewLocale.weekHeader(date)+Array.from({length:days},(_,i)=>{
  const day=shiftDay(start,i),n=found.filter(x=>x.date===day).length
  return '<button data-day="'+day+'" aria-label="'+dateText(day)+', '+count(n,'brew')+'" aria-pressed="'+(day===dayFilter)+'">'+(i+1)+'<small>'+(n||'')+'</small></button>'
  }).join('')+'</div></div>'
