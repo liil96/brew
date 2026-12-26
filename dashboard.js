@@ -293,7 +293,7 @@ const dashboard=(()=>{
   const strong=counts.filter(([,l])=>l.length>=3).map(([k,l])=>[k,sum(l,x=>ratingValue(x[k]))/l.length]).filter(([,v])=>v>=4).sort((a,b)=>b[1]-a[1])
   return note(count(good.length,'brew')+' rated 4 or 5 stars · '+sensory.length+' with sensory scores')+
    (wins.length?'<p>Your higher ratings favour '+esc(wins.map(([k,r])=>r[0]+' ('+k.toLowerCase()+', '+r[2]+')').join(', '))+'.</p>':note('More ratings are needed to identify preferences. Each comparison requires two groups with 3+ ratings each.'))+
-   (strong.length?'<p>Your top brews often show high '+esc(strong.map(([k])=>k.toLowerCase()).join(' and '))+'.</p>':'')+
+   (strong.length?'<p>Your top brews often show high '+esc(strong.map(([k])=>brewLocale.tr(k)).join(', '))+'.</p>':'')+
    (radar(good)||empty('Add sensory scores when tasting your favourite coffees.'))+
    (sensory.length?'<details><summary>Scores by trait</summary>'+ranking(counts.filter(([,l])=>l.length).map(([k,l])=>[k,sum(l,x=>ratingValue(x[k]))/l.length,count(l.length,'score')]),fmt,5)+'</details>':'')
  }

@@ -1,17 +1,20 @@
-const tastes=['Sweetness','Acidity','Bitterness','Body','Clarity','Aftertaste']
+const tastes=['Aroma','Acidity','Sweetness','Clarity','Uniformity','Mouthfeel','Finish']
 const pours=[['bloom','Bloom (sec)'],['pours','Number of pours'],['agitation','Agitation']]
 function extras(){
  return '<details class="wide extra" '+(d.bloom||d.pours||d.agitation?'open':'')+'><summary>Pour structure</summary><div class=fields>'+pours.map(([k,v],i)=>entry(k,v,['30','4','Swirl or stir'][i],i===2?'text':'num',i===2)).join('')+'</div></details>'
 }
 function radar(list){
  const scores=tastes.map(k=>{const vals=list.map(x=>ratingValue(x[k])).filter(Boolean);return vals.length?fmt(vals.reduce((a,b)=>a+b,0)/vals.length):0})
- if(!scores.some(Boolean))return ''
- const point=(i,r)=>[170+Math.sin(i*Math.PI/3)*r,129-Math.cos(i*Math.PI/3)*r]
+ const previous=list.length===1?detailGroup('Previous scores',['Bitterness','Body','Aftertaste'].map(k=>[k,ratingValue(list[0][k])])):''
+ if(!scores.some(Boolean))return previous
+ const point=(i,r)=>[185+Math.sin(i*2*Math.PI/tastes.length)*r,129-Math.cos(i*2*Math.PI/tastes.length)*r]
  const ring=values=>values.map((v,i)=>point(i,17*v).join(',')).join(' ')
- return '<section><h3>Tasting profile</h3><svg class=radar viewBox="0 0 340 266" role=img aria-label="'+tastes.map((k,i)=>k+' '+(scores[i]||'unrated')).join(', ')+'">'+
+ return '<section><h3>Tasting profile</h3><svg class=radar viewBox="0 0 370 266" role=img aria-label="'+tastes.map((k,i)=>brewLocale.tr(k)+' '+(scores[i]||brewLocale.tr('Unrated'))).join(', ')+'">'+
  [1,2,3,4,5].map(v=>'<polygon points="'+ring(tastes.map(()=>v))+'" fill="none" stroke="var(--edge)"/>').join('')+
  (scores.every(Boolean)?'<polygon points="'+ring(scores)+'" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/>':'')+
- tastes.map((k,i)=>{const [x,y]=point(i,114),[cx,cy]=point(i,scores[i]*17);return (scores[i]?'<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="var(--accent)"/>':'')+'<text x="'+x+'" y="'+y+'">'+k+'<tspan x="'+x+'" dy="15">'+(scores[i]||'–')+'</tspan></text>'}).join('')+'</svg></section>'
+ tastes.map((k,i)=>{const label=brewLocale.tr(k)
+ const lines=label.length>13&&label.includes(' ')?[label.slice(0,label.indexOf(' ')),label.slice(label.indexOf(' ')+1)]:[label]
+ const [x,y]=point(i,i===5||i===2?122:114),[cx,cy]=point(i,scores[i]*17);return (scores[i]?'<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="var(--accent)"/>':'')+'<text translate="no" x="'+x+'" y="'+(y-7*(lines.length-1))+'">'+lines.map((l,j)=>'<tspan style="fill:var(--secondary)" x="'+x+'" dy="'+(j*15)+'">'+esc(l)+'</tspan>').join('')+'<tspan x="'+x+'" dy="15">'+(scores[i]||'–')+'</tspan></text>'}).join('')+'</svg></section>'+previous
 }
 function bagOptions(b){
  return '<details class="wide extra" '+(b.target||b.cafType&&b.cafType!=='Regular'?'open':'')+'><summary>Resting target &amp; caffeine</summary>'+
