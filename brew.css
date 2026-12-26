@@ -288,8 +288,8 @@ h3{font-size:14px;font-weight:550;margin:22px 0 10px;color:var(--secondary)}
 .brewWho{font-size:13px;padding:3px 9px;background:var(--ink);border-radius:14px}
 .brewMethod strong{margin-left:auto;font-size:14px;white-space:nowrap}
 .brewFacts{flex-wrap:wrap;gap:6px 0;color:var(--secondary);font-size:14px}
-.brewFacts span{padding-right:12px}
-.brewFacts span+span{border-left:1px solid var(--edge);padding-left:12px}
+.brewFacts>span{padding-inline-end:12px}
+.brewFacts>span+span{border-inline-start:1px solid var(--edge);padding-inline-start:12px}
 .brewBottom{border-top:1px solid var(--edge);padding:9px 0;line-height:1.4;font-size:13px;color:var(--muted)}
 .brewBottom .repeat{font-size:14px;flex:none;gap:6px;padding:10px 12px;min-height:42px}
 @media(max-width:380px){.brewRow{padding:0 13px}.brewBottom .repeat{padding:9px}.brewTop time{font-size:13px}}
@@ -333,3 +333,25 @@ dialog:has(.detailSheet)>.row button{width:42px;height:42px;flex:none;padding:0}
 
 /* Keep the backup actions separate even while the versions list is empty. */
 #versions + #export{margin-block-start:12px}
+
+.brewDuration{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+.brewDuration svg{width:15px;height:15px}
+.brewFacts>span:last-child{padding-inline-end:0}
+.brewWho>span+span,.brewRest>span+span{display:none}
+.brewMethod{min-height:24px}
+.brewMethod strong{margin-inline:auto 0}
+@media(max-width:415px){
+ .brewFacts>span{padding-inline-end:7px}
+ .brewFacts>span+span{padding-inline-start:7px}
+ .brewWho>span:first-child{display:none}
+ .brewWho>span+span{display:inline}
+ .brewMethod{font-size:14px;gap:5px}
+ .brewWho{font-size:12px;padding-inline:7px}
+}
+@media(max-width:400px){
+ .brewRest>span:first-child{display:none}
+ .brewRest>span+span{display:inline}
+ .brewMethod,.brewMethod strong,.brewFacts{font-size:13px}
+ .brewWho{padding-inline:5px}
+ .brewBottom{font-size:12px;gap:5px}
+}

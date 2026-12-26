@@ -645,12 +645,16 @@ applyTheme()
 function waterInfo(x){return [x.filterType,x.waterRecipe,String(x.tempC??'').trim()&&x.tempC+' °C']}
 function brewRow(x){
  const method=esc(x.vessel)
- const facts=[x.dose&&x.dose+' g','1:'+x.ratio,x.seconds&&parts(x.seconds).join(':'),x.roast&&restLabel(x),doseCost(x,x.dose)!==null&&costLabel(x)].filter(Boolean)
+ const duration=x.seconds>0?'<span class=brewDuration title="'+esc(brewLocale.tr('Total brew time'))+'">'+icon('time')+'<bdi>'+parts(x.seconds).join(':')+'</bdi></span>':''
+ const restDays=(Date.parse(x.date)-Date.parse(x.roast))/86400000
+ const rest=x.roast&&Number.isInteger(restDays)&&restDays>=0?'<span class=brewRest><span>'+esc(restLabel(x))+'</span><span>'+esc(count(restDays,'day'))+'</span></span>':''
+ const facts=[x.dose&&x.dose+' g','1:'+x.ratio].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')+rest+(doseCost(x,x.dose)!==null?'<span>'+esc(costLabel(x))+'</span>':'')
+ const shortWho=recipient(x)==='others'&&num(x.drankMl)?'<span>'+esc(portionSummary(x))+'</span><span><span>For others</span> · '+esc(num(x.drankMl))+' mL</span>':esc(portionSummary(x))
  return swipeCard('brew',x.id,'<article class="card brewRow"><button type=button class=brewMain onclick="edit('+x.id+')">'+
  '<span class=brewTop><b>'+esc(x.name||x.country||'Coffee')+'</b><time>'+esc(dateText(x.date))+'<span>'+esc(madeClock(x))+'</span></time></span>'+
- '<span class=brewMethod>'+icon('cone')+'<span>'+method+'</span><span class=brewWho>'+esc(portionSummary(x))+'</span>'+(x.brewRating?'<strong>★ '+esc(x.brewRating)+'</strong>':'')+'</span>'+
- '<span class=brewFacts>'+facts.map(v=>'<span>'+esc(v)+'</span>').join('')+'</span></button>'+
- '<div class=brewBottom><span>'+esc(addedLabel(x))+'</span></div></article>')
+ '<span class=brewMethod>'+icon('cone')+'<span>'+method+'</span><span class=brewWho>'+shortWho+'</span>'+(x.brewRating?'<strong>★ '+esc(x.brewRating)+'</strong>':'')+'</span>'+
+ '<span class=brewFacts>'+facts+'</span></button>'+
+ '<div class=brewBottom><span>'+esc(addedLabel(x))+'</span>'+duration+'</div></article>')
 }
 function hasOverride(x){return String(x.intake??'').trim()!==''&&Number.isFinite(num(x.intake))&&num(x.intake)>=0}
 function addedTime(x){
