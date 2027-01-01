@@ -1,7 +1,7 @@
 // Cache application code and OCR resources only. Never cache API responses.
 const base=new URL('./',self.location.href)
 const prefix='brew-shell:'+base.pathname+':'
-const version=prefix+'story-rest-v2'
+const version=prefix+'story-rest-v3'
 const assets=['/','/manifest.webmanifest','/locale.css','/locale.js','/app.js','/dashboard.js','/dashboard.css','/atlas.js','/brew.css','/brew.png','/coffee.js','/history.js','/local.js','/plus.css','/plus.js','/reader.js','/rest.js','/scan.js','/sey.js','/tasting.js','/swipe.js','/valley.svg']
 const scanner=['/tesseract.min.js','/worker.min.js','/tesseract-core-lstm.wasm.js','/eng.traineddata.gz','/ara.traineddata.gz']
 

@@ -563,6 +563,14 @@ function renderBags(){
  $('#searchLog').oninput=$('#filterLog').onchange=()=>select(states.indexOf(bagView))
  select(states.indexOf(bagView))
 }
+function restLine(b){
+ const now=today(),age=(Date.parse(now)-Date.parse(b.roast))/86400000
+ const left=(Date.parse(readyDate(b))-Date.parse(now))/86400000
+ const lang=document.documentElement.lang.split('-')[0]
+ const elapsed=({ar:age+' يوم منذ التحميص',es:age+' d desde el tueste',pt:age+' d desde a torra',it:age+' g dalla tostatura'})[lang]||restLabel({roast:b.roast,date:now})
+ const target=left<=0?brewLocale.tr('Ready to brew'):({ar:'باقي '+left,es:'faltan '+left,pt:'faltam '+left,it:'mancano '+left})[lang]||left+' till target'
+ return elapsed+(lang==='ar'?'، ':', ')+target
+}
 function bagCard(b,a){
  const weight=bagValue(num(b.bagSize)),remaining=weight?fmt(Math.max(0,weight-a.used)):null
  const ring=a.state==='Resting'?restRing(b):''
@@ -575,11 +583,11 @@ function bagCard(b,a){
  const badge=b.frozen?'Frozen':a.resting?(b.roast?restLabel({roast:b.roast,date:today()}):'Unopened'):a.rated?'★ '+a.average:''
  const bar=weight&&!a.done&&!a.resting?'<span class=bagTrack aria-hidden=true><span style="width:'+Math.min(100,remaining/weight*100)+'%"></span></span>':''
  return swipeCard('bag',b.id,'<button type=button class="card bagCard" onclick="openCoffee('+b.id+')">'+
- '<span class="'+(ring?'ringHead':'')+'"><span class=bagHead><b>'+esc(b.name||b.country||bagName(b))+'</b>'+(badge?'<strong>'+esc(badge)+'</strong>':'')+'</span>'+
+ '<span class="'+(ring?'ringHead':'')+'"><span class=bagHead><b>'+esc(b.name||b.country||bagName(b))+'</b>'+(ring?'<strong class=restLine translate=no>'+esc(restLine(b))+'</strong>':badge?'<strong>'+esc(badge)+'</strong>':'')+'</span>'+
  (origin?'<span class=bagOrigin>'+origin+'</span>':'')+
  '</span>'+(b.notes?'<span class=bagFlavour>'+esc(b.notes)+'</span>':'')+
  '<span class=bagFacts>'+facts.filter(([,v])=>v).map(([label,v])=>'<span><small>'+label+'</small><b>'+esc(v)+'</b></span>').join('')+'</span>'+bar+
- forecast(b,a)+'<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',a.resting&&!b.frozen&&(readyDate(b)&&readyDate(b)<=today()?brewLocale.tr('Ready to brew'):targetText(b))])+'</span></button>'+ring)
+ forecast(b,a)+'<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',a.resting&&!b.frozen&&!ring&&targetText(b)])+'</span></button>'+ring)
 
 }
 function addFromBrew(){editBag(!d.bagId&&!d.id?metaFrom(d):{},true)}

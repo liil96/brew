@@ -420,3 +420,5 @@ dialog:has(.detailSheet)>.row button{width:42px;height:42px;flex:none;padding:0}
 .storyTools [hidden],#shareImage[hidden]{display:none}
 #storyStatus{display:block;margin:6px 0;color:var(--secondary)}
 @media(max-width:380px){.coffeeHeading h2{font-size:18px}.coffeeHeading button{font-size:14px;padding:8px 10px}}
+.ringHead .bagHead .restLine{font-size:clamp(12px,3.55vw,14px);letter-spacing:-.015em;line-height:1.4}
+@media(max-width:370px){.ringHead{padding-inline-end:68px}.swipeTrack>.restRing{width:58px;height:58px;inset-inline-end:12px}}

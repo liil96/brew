@@ -80,7 +80,7 @@ function startLocal(){
  }).catch(()=>{clearTimeout(slow);unavailable()})
 }
 
-const releaseName='Story 2'
+const releaseName='Story 3'
 let updateReady=false
 function updateText(key){
  const i=['en','ar','es','it','pt'].indexOf(document.documentElement.lang.split('-')[0])
