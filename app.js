@@ -443,11 +443,11 @@ function bagDetails(x,a){
  return '<div class="detailSheet bagSheet" tabindex="0" role=region aria-label="Coffee bag details">'+
  '<div class=detailDate>'+icon('bean')+joined([a.state,bagName(x)])+(a.rated?'<strong>'+esc(a.score)+'</strong>':'')+'</div>'+
  detailMetrics(metrics)+(size&&!a.resting?'<progress aria-label="Bag used" max="100" value="'+(a.done?100:Math.min(100,100*a.used/size))+'"></progress>':'')+
- restTools(x,a)+detailGroup('Estimated finish date',[['Based on recent use',finishEstimate(x,a)]])+
+ restTools(x,a)+forecast(x,a)+
  (n?bagAgeChart(x,a.list):'')+
  (x.notes?'<section><h3>Tasting notes</h3><p class=brewNote>'+esc(x.notes)+'</p></section>':'')+
  detailGroup('Coffee',origin)+detailGroup('Roast',roast)+detailGroup('Purchase',purchase)+productLink(x)+
- (remainingText(x,a)?'<p class=bagHint>'+esc(remainingText(x,a))+'</p>':'')+freezeInfo(x,a)+bestBrew(a)+radar(a.list)+
+ freezeInfo(x,a)+bestBrew(a)+radar(a.list)+
  (n?'<section><h3>Brews</h3><div class=ratingCount>'+a.rated+' of '+count(n,'brew')+' rated</div>'+history+'</section>':'')+deleteBagButton()+'</div>'+
  '<div class="detailActions bagActions"><button class=soft id=update>Edit bag</button><button class=soft id=status '+(a.resting||x.frozen||x.lots?.length?'hidden':'')+'>'+(a.done?'Reopen bag':'Finish bag')+'</button><button class=primary id=next '+(x.frozen?'hidden':'')+'>'+(a.resting?'Open bag':a.done?'Start another bag':n?'Brew again':'New brew')+'</button></div>'
 }
@@ -485,12 +485,7 @@ function openCoffee(id){
  $('.bagSheet .deleteBag').onclick=()=>askDeleteBag(x)
  $('#update').onclick=()=>{modal.close();editBag(x)}
  $('#next').onclick=()=>{
- if(a.resting){
- if(commit(logs,inventory.map(b=>b===x?{...b,unopened:false}:b))){
- bagView='Open';render();openCoffee(id)
- }
- return
- }
+ if(a.resting)return openRested(id)
  if(a.done){modal.close();editBag({...x,id:null,bagId:null,roast:'',price:null,purchased:null,closed:null,notes:x.notes,frozen:null,lots:[]})}else if(a.list.length)reuse(a.list[0].id);else replaceDraft({...fresh(),...metaFrom(x)})}
 }
 const normal=s=>String(s||'').trim().normalize('NFD').toLowerCase().replace(/[^a-z]/g,'')
@@ -503,12 +498,54 @@ function timeFields(){
  return '<fieldset class="wide duration"><legend>Total brew time</legend><div class=units><label><input aria-label="Minutes" inputmode=numeric id=min maxlength=5 placeholder="0" value="'+esc(d.min??(d.seconds?Number(mm):''))+'"> min</label><label><input aria-label="Seconds" inputmode=numeric id=sec maxlength=2 placeholder="00" value="'+esc(d.sec??(d.seconds?ss:''))+'"> sec</label></div></fieldset>'
 }
 let bagView='Open'
+function bagMore(){
+ show('More options','<div class=bagMoreList><button class=soft onclick="directory()">Roaster directory</button><button class=soft onclick="wishes()"><span>Shopping wishlist</span><b>'+wishlist.length+'</b></button></div>')
+}
+function forecast(b,a){
+ if(a.state!=='Open'||!bagValue(num(b.bagSize)))return ''
+ const left=Math.max(0,fmt(num(b.bagSize)-a.used-frozenWeight(b)))
+ const doses=(a.list.length?a.list:logs).map(x=>num(x.dose)).filter(n=>Number.isFinite(n)&&n>0)
+ const dose=doses.length?doses.reduce((s,n)=>s+n,0)/doses.length:26.5
+ const n=Math.floor(left/dose+1e-8),date=finishEstimate(b,a)
+ return '<span class=forecast><strong><span translate=no>'+esc(count(n,'brew')+' '+brewLocale.tr('remaining'))+'</span></strong><small dir=auto>≈ '+fmt(dose)+' g / '+count(1,'brew').slice(2)+'</small></span>'+
+ (date?'<span class=finishLine><span>Estimated finish date</span> · '+date+'</span>':'')
+}
+function restRing(b){
+ const due=readyDate(b)
+ if(!due)return ''
+ const age=Math.max(0,(Date.parse(today())-Date.parse(b.roast))/86400000)
+ const ready=today()>=due,fraction=ready?1:Math.min(.99,age/Math.max(1,num(b.target)))
+ const dash=Array.from({length:24},(_,i)=>{
+  const n=Math.max(0,Math.min(1,24*fraction-i))
+  const arc=(r,color)=>'<circle cx="36" cy="36" r="31" pathLength="240" transform="rotate('+(i*15-88)+' 36 36)" stroke="'+color+'" stroke-dasharray="'+r+' 240"/>'
+  return arc(4,'var(--edge)')+(n?arc(4*n,'currentColor'):'')
+ }).join('')
+ const center=ready?'<path d="M25 36l8 8 15-17" stroke-width="4.5" stroke="currentColor" stroke-linejoin="round"/>':''
+ const tag=ready?'button':'span'
+ return '<'+tag+' class="restRing'+(ready?' complete':'')+'" '+(ready?'type=button aria-label="'+esc(brewLocale.tr('Open bag')+' · '+labelBag(b))+'" onclick="openRested('+b.id+')"':'role=img aria-label="'+esc(targetText(b))+'"')+'><svg viewBox="0 0 72 72" stroke-width="3.25" stroke-linecap="round" fill="none" aria-hidden=true>'+dash+center+'</svg>'+(ready?'':'<small dir=ltr>'+Math.floor(100*fraction)+'%</small>')+'</'+tag+'>'
+}
+function openRested(id){
+ const x=inventory.find(b=>b.id===id)
+ if(!x||stats(x).state!=='Resting')return
+ if(commit(logs,inventory.map(b=>b===x?{...b,unopened:false}:b))){
+  bagView='Open';go(2);openCoffee(id)
+ }
+}
+function refreshRest(){
+ checkRest()
+ if(lastRestDay===today())return
+ lastRestDay=today()
+ if($('#bagList'))$('#'+bagView.toLowerCase()+'Tab')?.click()
+ const id=$('.restInfo')?.dataset.id
+ if(id&&modal.open)openCoffee(Number(id))
+}
+let lastRestDay=today()
 function renderBags(){
  const rows=beans().map(b=>({b,a:stats(b)}))
  const states=['Open','Resting','Freezer','Finished']
  const inTab=(r,state)=>r.a.state===state||state==='Freezer'&&r.b.lots?.length
  const empty=['No open bags. Check Resting for unopened coffees.','No unopened bags. Add a bag and choose Resting.','Open a bag’s details to freeze it or store individual doses.','No finished bags yet.']
- main.innerHTML+='<div class=row><h2>Your coffees</h2><button class=primary onclick="editBag()">+ Add bag</button></div><div class=journalTools><button class=soft onclick="directory()"><span>Roaster directory</span></button><button class=soft onclick="wishes()"><span>Shopping wishlist</span><b>'+wishlist.length+'</b></button></div>'+searchTools(inventory,true)+'<div class=ranges role=tablist aria-label="Coffee bags">'+states.map(state=>'<button role=tab id="'+state.toLowerCase()+'Tab" aria-controls=bagList>'+state+' ('+rows.filter(r=>inTab(r,state)).length+')</button>').join('')+'</div><div id=bagList role=tabpanel></div>'
+ main.innerHTML+='<div class="row coffeeHeading"><h2>Your coffees</h2><button class=primary onclick="editBag()">+ Add bag</button><button class=soft id=bagMore aria-label="More options" onclick="bagMore()">•••</button></div>'+searchTools(inventory,true)+'<div class=ranges role=tablist aria-label="Coffee bags">'+states.map(state=>'<button role=tab id="'+state.toLowerCase()+'Tab" aria-controls=bagList>'+state+' ('+rows.filter(r=>inTab(r,state)).length+')</button>').join('')+'</div><div id=bagList role=tabpanel></div>'
  const tabs=states.map(state=>$('#'+state.toLowerCase()+'Tab'))
  function select(i){
  bagView=states[i]
@@ -528,7 +565,7 @@ function renderBags(){
 }
 function bagCard(b,a){
  const weight=bagValue(num(b.bagSize)),remaining=weight?fmt(Math.max(0,weight-a.used)):null
- const finish=finishEstimate(b,a)
+ const ring=a.state==='Resting'?restRing(b):''
  const place=[b.region,b.name&&b.country].filter(Boolean).join(', ')
  const origin=joined([b.roaster,place])
  const roasted=b.roast&&dateText(b.roast)
@@ -538,11 +575,12 @@ function bagCard(b,a){
  const badge=b.frozen?'Frozen':a.resting?(b.roast?restLabel({roast:b.roast,date:today()}):'Unopened'):a.rated?'★ '+a.average:''
  const bar=weight&&!a.done&&!a.resting?'<span class=bagTrack aria-hidden=true><span style="width:'+Math.min(100,remaining/weight*100)+'%"></span></span>':''
  return swipeCard('bag',b.id,'<button type=button class="card bagCard" onclick="openCoffee('+b.id+')">'+
- '<span class=bagHead><b>'+esc(b.name||b.country||bagName(b))+'</b>'+(badge?'<strong>'+esc(badge)+'</strong>':'')+'</span>'+
+ '<span class="'+(ring?'ringHead':'')+'"><span class=bagHead><b>'+esc(b.name||b.country||bagName(b))+'</b>'+(badge?'<strong>'+esc(badge)+'</strong>':'')+'</span>'+
  (origin?'<span class=bagOrigin>'+origin+'</span>':'')+
- (b.notes?'<span class=bagFlavour>'+esc(b.notes)+'</span>':'')+
+ '</span>'+(b.notes?'<span class=bagFlavour>'+esc(b.notes)+'</span>':'')+
  '<span class=bagFacts>'+facts.filter(([,v])=>v).map(([label,v])=>'<span><small>'+label+'</small><b>'+esc(v)+'</b></span>').join('')+'</span>'+bar+
- '<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',!a.done&&targetText(b),!a.resting&&(finish?brewLocale.tr('Estimated finish date')+' · '+finish:remainingText(b,a))])+'</span></button>')
+ forecast(b,a)+'<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',a.resting&&!b.frozen&&(readyDate(b)&&readyDate(b)<=today()?brewLocale.tr('Ready to brew'):targetText(b))])+'</span></button>'+ring)
+
 }
 function addFromBrew(){editBag(!d.bagId&&!d.id?metaFrom(d):{},true)}
 function editBag(b={},back=false,wid=null){
@@ -1020,7 +1058,7 @@ function readyDate(b){
 function restTools(b,a){
  if(a.state!=='Resting')return ''
  const due=readyDate(b)
- return '<section><h3>Resting reminder</h3>'+(due?'<b>'+dateText(due)+'</b>'+(due>today()?'<button class="soft journalWide" onclick="calendarRest('+b.id+')">Add to calendar</button>':''):'<p>Add a roast date and resting target to set a reminder.</p>')+'</section>'
+ return '<section class=restInfo data-id="'+b.id+'">'+restRing(b)+'<h3>Resting reminder</h3><small>'+esc(restLabel({roast:b.roast,date:today()}))+'</small>'+(due?'<b>'+dateText(due)+'</b>'+(due>today()?'<button class="soft journalWide" onclick="calendarRest('+b.id+')">Add to calendar</button>':''):'<p>Add a roast date and resting target to set a reminder.</p>')+'</section>'
 }
 function saveFile(blob,name){
  const link=document.createElement('a')
@@ -1108,46 +1146,93 @@ function wishEditor(i=-1){
   $('#buyWish').onclick=()=>{const x=read();if(x){modal.close();editBag(x,false,item.wid)}}
  }
 }
-function brewCard(x){
- show('Share brew card','<div class=detailSheet><canvas id=recipeImage width=1080 height=1350></canvas></div><div class=detailActions><button class=soft id=saveImage disabled>Save PNG</button><button class=primary hidden id=shareImage>Share</button></div>')
- const canvas=$('#recipeImage'),c=canvas.getContext('2d'),accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8de2bd'
- const grad=c.createLinearGradient(0,0,1080,1350)
- grad.addColorStop(0,'#253334');grad.addColorStop(1,'#0c1012')
- c.fillStyle=grad;c.fillRect(0,0,1080,1350)
- c.strokeStyle=accent;c.globalAlpha=.24;c.lineWidth=3
- for(let r=120;r<600;r+=24){c.beginPath();c.ellipse(928,40,r,r*.56,-.43,0,2*Math.PI);c.stroke()}
- c.globalAlpha=1
- function draw(s,left,y,width,size,color='#f4faf8',bold=600){
-  c.fillStyle=color;c.textAlign='left'
-  do{c.font=bold+' '+size--+'px -apple-system, sans-serif'}while(c.measureText(s).width>width&&size>30)
-  c.fillText(s,left,y,width)
+function storyEditor(title,name,paint,download=false){
+ const canvas=document.createElement('canvas')
+ canvas.width=1080;canvas.height=1920;canvas.id='recipeImage'
+ const c=canvas.getContext('2d'),accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8de2bd'
+ let photo=null,revision=0,request=0
+ if(!download){
+  show(title,'<div class="detailSheet storyPreview"><div id=storyFrame></div><div class=storyTools><input type=file id=storyFile accept="image/*" hidden><button class=soft id=choosePhoto>Background photo</button><button class=soft id=removePhoto hidden>Reset</button></div><small role=status id=storyStatus></small></div><div class=detailActions><button class=soft id=saveImage disabled>Save PNG</button><button class=primary hidden id=shareImage>Share</button></div>')
+  $('#storyFrame').append(canvas)
+  const input=$('#storyFile'),reset=$('#removePhoto'),status=$('#storyStatus'),choose=$('#choosePhoto')
+  choose.onclick=()=>input.click()
+  reset.onclick=()=>{request++;photo=null;reset.hidden=true;status.textContent='';renderImage()}
+  input.onchange=async()=>{
+   const file=input.files[0]
+   if(!file)return
+   input.value=''
+   const token=++request,img=new Image(),url=URL.createObjectURL(file)
+   status.textContent='…'
+   choose.disabled=true
+   try{
+    img.src=url;await img.decode()
+    if(!canvas.isConnected||token!==request)return
+    photo=img;reset.hidden=false;status.textContent='';renderImage()
+   }catch{if(token===request)status.textContent=brewLocale.tr('Try a JPEG or PNG photo.')}
+   finally{URL.revokeObjectURL(url);choose.disabled=false}
+  }
  }
- draw('Brew',74,110,400,60,accent)
- if(ratingValue(x.brewRating))draw('★ '+x.brewRating+' / 5',800,110,210,52,accent)
- draw(labelBag(x),74,296,930,88)
- draw([x.roaster,x.region,x.country].filter(Boolean).join(' · '),74,362,930,40,'#ccdad7',400)
- c.fillStyle='#ffffff12';c.beginPath();c.roundRect(64,432,952,216,38);c.fill()
- ;[['Coffee',x.dose+' g'],['Ratio','1:'+x.ratio],['Water',x.water+' g']].forEach(([k,v],i)=>{
-  draw(brewLocale.tr(k),105+i*310,507,264,34,'#ccdad7',400)
-  draw(v,105+i*310,588,264,58,accent)
- })
- const pairs=[['Method',x.vessel],['Filter',x.filterType],['Grinder',[x.grinder,x.setting].filter(Boolean).join(' · ')],['Water recipe',[x.waterRecipe,x.tempC&&x.tempC+' °C'].filter(Boolean).join(' · ')],['Brew time',x.seconds>0&&parts(x.seconds).join(':')],['Bean rest',x.roast&&brewLocale.tr(restLabel(x))]].filter(r=>r[1])
- pairs.forEach(([k,v],i)=>{
-  const y=748+i*100
-  c.fillStyle='#ffffff26';c.fillRect(74,y+32,930,2)
-  draw(brewLocale.tr(k),74,y,310,35,'#ccdad7',400);draw(v,410,y,594,41)
- })
- canvas.toBlob(blob=>{
-  if(!blob||!canvas.isConnected)return
-  const file=new File([blob],'Brew-recipe.png',{type:'image/png'})
-  $('#saveImage').disabled=false;$('#saveImage').onclick=()=>saveFile(file,file.name)
-  if(!navigator.canShare?.({files:[file]}))$('#shareImage').remove()
-  else {$('#shareImage').hidden=false;$('#shareImage').onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')saveFile(file,file.name)}}}
- },'image/png')
+ function renderImage(){
+  const version=++revision
+  if(!download){$('#saveImage').disabled=true;$('#shareImage').hidden=true}
+  c.fillStyle='#101516';c.fillRect(0,0,1080,1920)
+  if(photo){
+   const scale=Math.max(1080/photo.naturalWidth,1920/photo.naturalHeight)
+   const w=photo.naturalWidth*scale,h=photo.naturalHeight*scale
+   c.drawImage(photo,(1080-w)/2,(1920-h)/2,w,h)
+   const shade=c.createLinearGradient(0,0,0,1920)
+   for(const [offset,opacity] of [[0,.6],[.13,.55],[.23,.08],[.34,.72],[.55,.84],[1,.91]])shade.addColorStop(offset,'rgba(6,11,14,'+opacity+')')
+   c.fillStyle=shade;c.fillRect(0,0,1080,1920)
+  }else{
+   const glow=c.createRadialGradient(890,350,0,890,350,1300)
+   glow.addColorStop(0,accent);glow.addColorStop(1,'#101516')
+   c.globalAlpha=.26;c.fillStyle=glow;c.fillRect(0,0,1080,1920)
+   c.strokeStyle=accent;c.lineWidth=3
+   for(let r=130;r<850;r+=24){c.beginPath();c.ellipse(948,110,r,r*.58,-.43,0,2*Math.PI);c.stroke()}
+   c.globalAlpha=1
+  }
+  function draw(s,left,y,width,size,color='#f4faf8',bold=600,right=false){
+   c.fillStyle=color;c.textAlign=right?'right':'left'
+   do{c.font=bold+' '+size--+'px -apple-system, sans-serif'}while(c.measureText(s).width>width&&size>32)
+   c.fillText(s,left,y,width)
+  }
+  paint(c,draw,accent)
+  canvas.toBlob(blob=>{
+   if(version!==revision||(!download&&!canvas.isConnected))return
+   if(!blob)return alert(brewLocale.tr('Could not create your image.'))
+   const file=new File([blob],name,{type:'image/png'})
+   if(download)return saveFile(file,name)
+   const save=$('#saveImage'),share=$('#shareImage')
+   save.disabled=false;save.onclick=()=>saveFile(file,name)
+   if(navigator.canShare?.({files:[file]})){
+    share.hidden=false
+    share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')saveFile(file,name)}}
+   }
+  },'image/png')
+ }
+ renderImage()
 }
-
-setInterval(checkRest,60000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRest()})
+function brewCard(x){
+ storyEditor('Share brew card','Brew-recipe.png',(c,draw,accent)=>{
+  draw('Brew',76,248,400,64,accent)
+  if(ratingValue(x.brewRating))draw('★ '+x.brewRating+' / 5',1004,248,230,50,accent,600,true)
+  draw(labelBag(x),76,672,928,95)
+  draw([x.roaster,x.region,x.country].filter(Boolean).join(' · '),76,742,928,44,'#e2eae9',400)
+  c.fillStyle='#ffffff18';c.beginPath();c.roundRect(64,818,952,204,38);c.fill()
+  ;[['Coffee',x.dose+' g'],['Ratio','1:'+x.ratio],['Water',x.water+' g']].forEach(([k,v],i)=>{
+   draw(brewLocale.tr(k),105+i*310,890,264,36,'#e2eae9',400)
+   draw(v,105+i*310,968,264,58,accent)
+  })
+  const pairs=[['Method',x.vessel],['Filter',x.filterType],['Grinder',[x.grinder,x.setting].filter(Boolean).join(' · ')],['Water recipe',[x.waterRecipe,x.tempC&&x.tempC+' °C'].filter(Boolean).join(' · ')],['Brew time',x.seconds>0&&parts(x.seconds).join(':')],['Bean rest',x.roast&&brewLocale.tr(restLabel(x))]].filter(r=>r[1])
+  pairs.forEach(([k,v],i)=>{
+   const y=1116+i*100
+   c.fillStyle='#ffffff36';c.fillRect(76,y+32,928,2)
+   draw(brewLocale.tr(k),76,y,315,38,'#e2eae9',400);draw(v,1004,y,594,44,'#f4faf8',600,true)
+  })
+ })
+}
+setInterval(refreshRest,60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRest()})
 wireSwipes()
 startLocal()
 render()

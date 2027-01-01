@@ -365,32 +365,18 @@ const dashboard=(()=>{
   return brewLocale.tr('Busiest day')+' · '+dateText(days[totals.indexOf(Math.max(...totals))])+' · '+count(Math.max(...totals),'brew')
  }
  async function shareMonth(download,m=month){
-  const canvas=document.createElement('canvas')
-  canvas.width=1080;canvas.height=1350
-  const c=canvas.getContext('2d'),accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8de2bd'
-  c.fillStyle='#101516';c.fillRect(0,0,1080,1350)
-  c.strokeStyle=accent;c.lineWidth=4;c.globalAlpha=.28
-  for(let r=130;r<490;r+=25){c.beginPath();c.arc(960,64,r,0,Math.PI*2);c.stroke()}
-  c.globalAlpha=1
-  function text(t,x,y,size,col,right=false){
-   c.fillStyle=col;c.font='600 '+size+'px -apple-system, sans-serif';c.textAlign=right?'right':'left'
-   c.fillText(brewLocale.tr(t),x,y,right?510:920)
-  }
   const stats=recapStats(m)
-  text('BREW   /   '+monthName(m).toUpperCase(),76,115,42,accent)
-  text(count(stats[0][1],'brew'),76,360,135,'white')
-  stats.slice(1).forEach(([k,v],i)=>{
-   const y=560+i*145
-   c.fillStyle='#ffffff28';c.fillRect(76,y-84,928,2)
-   text(k,76,y,41,'#d0d8d6');text(v,1004,y,49,accent,true)
-  })
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
-  if(!blob)return alert('Could not create your image.')
-  const file=new File([blob],'Brew-'+m+'.png',{type:'image/png'})
-  if(!download&&navigator.canShare?.({files:[file]})){
-   try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
-  }
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  storyEditor('Share recap','Brew-'+m+'.png',(c,draw,accent)=>{
+   draw('Brew',76,248,400,64,accent)
+   draw(monthName(m).toUpperCase(),1004,248,490,45,accent,600,true)
+   draw(count(stats[0][1],'brew'),76,736,928,135)
+   stats.slice(1).forEach(([k,v],i)=>{
+    const y=956+i*157
+    c.fillStyle='#ffffff36';c.fillRect(76,y-96,928,2)
+    draw(brewLocale.tr(k),76,y,430,42,'#e2eae9',400)
+    draw(brewLocale.tr(v),1004,y,466,51,accent,600,true)
+   })
+  },download)
  }
  function order(){
   const valid=pages[tab]

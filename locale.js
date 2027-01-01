@@ -3793,6 +3793,7 @@ Object.assign(labels,{
   "Dias de preparo"
  ]
 })
+Object.assign(labels,{"More options": ["المزيد من الخيارات", "Más opciones", "Altre opzioni", "Mais opções"], "Background photo": ["صورة الخلفية", "Foto de fondo", "Foto di sfondo", "Foto de fundo"], "Try a JPEG or PNG photo.": ["جرّب صورة JPEG أو PNG.", "Prueba una foto JPEG o PNG.", "Prova una foto JPEG o PNG.", "Tente uma foto JPEG ou PNG."], "remaining": ["متبقية", "restantes", "rimanenti", "restantes"], "Reset": ["إعادة ضبط", "Restablecer", "Ripristina", "Redefinir"]})
 const languages={en:'English',ar:'العربية',es:'Español',it:'Italiano',pt:'Português (Brasil)'}
 let lang=localStorage.brewLanguage||'en',currency=localStorage.brewCurrency||'OMR'
 if(!Object.hasOwn(languages,lang))lang='en'
