@@ -355,3 +355,12 @@ dialog:has(.detailSheet)>.row button{width:42px;height:42px;flex:none;padding:0}
  .brewWho{padding-inline:5px}
  .brewBottom{font-size:12px;gap:5px}
 }
+
+.ageChart svg{width:100%;height:auto;display:block;cursor:pointer;direction:ltr;touch-action:pan-y}
+.ageChart text{fill:var(--secondary);font-size:13px;text-anchor:middle}
+.ageStats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ageStats>div{background:var(--soft);border-radius:14px;padding:10px;font-size:12px;color:var(--secondary)}
+.ageStats b{display:block;margin-top:5px;font-size:15px;color:var(--text)}
+.ageAxis{text-align:center;font-size:13px;color:var(--secondary);margin-bottom:12px}
+.ageChart label{display:block;font-size:13px}
+.ageChart select{font-size:14px;min-width:0;width:100%;margin:5px 0 6px}

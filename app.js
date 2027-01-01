@@ -361,6 +361,70 @@ function overview(x){
  const a=stats(x)
  return productLink(x)+'<p>'+joined([bagName(x),priceLabel(x),x.purchased&&'Purchased '+dateText(x.purchased),x.region,x.country,x.farmer,roasterLabel(x),x.method,...profile(x),x.roast&&'Roasted '+dateText(x.roast)])+'</p>'+(a.resting?'<div class=summarybox><strong>'+restLabel({roast:x.roast,date:today()})+'</strong><p>Unopened · Open this bag when you’re ready to brew.</p></div>':'<div class=summarybox><strong>'+a.score+'</strong> · '+a.rated+' of '+count(a.list.length,'brew')+' rated<p>'+joined([a.state,a.used+' g used',bagCostInfo(x,a),x.bagSize&&x.bagSize+' g bag',!a.done&&x.bagSize&&fmt(Math.max(0,x.bagSize-a.used))+' g left'])+'</p>'+(x.bagSize?'<progress max="100" value="'+(a.done?100:Math.min(100,100*a.used/num(x.bagSize)))+'"></progress>':'')+'</div>')
 }
+// Compare calendar days in UTC so a daylight-saving change never shifts bean age.
+function bagAgeChart(bag,rows){
+ const lang=document.documentElement.lang.split('-')[0]
+ const [title,axis,best,change,missing,empty,more,average]=({
+  en:['Rating By Bean Age','Days Since Roast','Highest Average','First To Latest','Add a roast date to see how your ratings change.','Rate a brew to start tracking this coffee.','Rate another day to see the trend.','Daily Average'],
+  ar:['التقييم حسب عمر البن','الأيام منذ التحميص','أعلى متوسط','من الأول إلى الأحدث','أضف تاريخ التحميص لعرض تغيّر التقييمات.','قيّم تحضيرًا لبدء المتابعة.','قيّم تحضيرًا في يوم آخر لعرض التغيّر.','المتوسط اليومي'],
+  es:['Valoración Por Edad Del Café','Días desde el tueste','Mejor media','Del primero al último','Añade la fecha de tueste para ver la evolución.','Valora una preparación para empezar.','Valora otro día para ver la evolución.','Media diaria'],
+  it:['Voto Per Età Del Caffè','Giorni dalla tostatura','Media migliore','Dal primo voto a oggi','Aggiungi la data di tostatura per vedere i voti nel tempo.','Valuta una preparazione per iniziare.','Valuta un altro giorno per vedere la tendenza.','Media giornaliera'],
+  pt:['Avaliação Por Idade Do Café','Dias desde a torra','Maior média','Da primeira à última','Adicione a data da torra para ver a evolução.','Avalie um preparo para começar.','Avalie outro dia para ver a evolução.','Média diária']
+ })[lang]||[]
+ const section=body=>'<section class="ageChart" translate="no"><h3>'+title+'</h3>'+body+'</section>'
+ const roast=Date.parse(bag.roast)
+ if(!Number.isFinite(roast))return section('<small>'+missing+'</small>')
+ const grouped=new Map()
+ for(const x of rows){
+  const age=(Date.parse(x.date)-roast)/86400000,rating=ratingValue(x.brewRating)
+  if(!rating||age<0||!Number.isInteger(age))continue
+  if(!grouped.has(age))grouped.set(age,{age,date:x.date,n:0,sum:0})
+  const g=grouped.get(age)
+  g.n++;g.sum+=rating
+ }
+ const points=[...grouped.values()].sort((a,b)=>a.age-b.age)
+ if(!points.length)return section('<small>'+empty+'</small>')
+ const first=points[0],last=points.at(-1),mean=p=>p.sum/p.n
+ const peak=Math.max(...points.map(mean)),delta=mean(last)-mean(first)
+ const number=n=>n.toLocaleString(brewLocale.locale(),{maximumFractionDigits:2})
+ const X=p=>points.length===1?175:34+282*(p.age-first.age)/(last.age-first.age)
+ const Y=n=>16+(5-n)*32
+ const ticks=points.filter((p,i)=>!i||p===last||(X(p)-X(last)<-38&&X(p)-X(first)>38))
+ let prev=-100
+ const ages=ticks.map(p=>{
+  if(X(p)-prev<38)return ''
+  prev=X(p)
+  return '<text x="'+X(p)+'" y="166">'+p.age+'</text>'
+ }).join('')
+ const svg='<svg dir="ltr" viewBox="0 0 342 176" role="img" aria-label="'+title+'">'+
+ [1,2,3,4,5].map(n=>'<text x="11" y="'+(Y(n)+4)+'">'+n+'</text><path d="M26 '+Y(n)+'H326" stroke="var(--edge)"/>').join('')+
+ '<polyline points="'+points.map(p=>X(p)+','+Y(mean(p))).join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>'+
+ points.map(p=>'<circle cx="'+X(p)+'" cy="'+Y(mean(p))+'" r="4.5" fill="var(--accent)" stroke="var(--glass)" data-age="'+p.age+'"><title>'+count(p.age,'day')+' · '+number(mean(p))+' ★</title></circle>').join('')+ages+'</svg>'
+ const text=p=>count(p.age,'day')+' · '+number(mean(p))+' ★ · '+count(p.n,'brew')
+ const choices=points.map(p=>'<option value="'+p.age+'" '+(p===last?'selected':'')+'>'+text(p)+' · '+dateText(p.date)+'</option>').join('')
+ const peaks=points.filter(p=>mean(p)===peak)
+ const stats=points.length>1?'<div class="ageStats"><div>'+best+'<b>'+number(peak)+' ★'+(peaks.length===1?' · '+count(peaks[0].age,'day'):'')+'</b></div><div>'+change+'<b><bdi>'+(delta>0?'+':'')+number(delta)+' ★</bdi></b></div></div>':''
+ return section(stats+svg+'<div class="ageAxis">'+axis+'</div><label>'+average+'<select aria-label="'+average+'">'+choices+'</select></label>'+(points.length===1?'<small>'+more+'</small>':''))
+}
+function wireAgeChart(){
+ const svg=$('.ageChart svg')
+ if(!svg)return
+ const select=$('.ageChart select'),dots=[...svg.querySelectorAll('[data-age]')]
+ const highlight=()=>dots.forEach(dot=>{
+  const chosen=dot.dataset.age===select.value
+  dot.setAttribute('r',chosen?6:4.5)
+  dot.setAttribute('stroke',chosen?'var(--text)':'var(--glass)')
+  dot.setAttribute('stroke-width',chosen?2:1)
+ })
+ select.onchange=highlight
+ svg.onclick=e=>{
+  const pos=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+  const distance=d=>Math.abs(d.cx.baseVal.value-pos.x)
+  select.value=dots.reduce((a,b)=>distance(a)<=distance(b)?a:b).dataset.age
+  highlight()
+ }
+ highlight()
+}
 function bagDetails(x,a){
  const size=bagValue(num(x.bagSize)),n=a.list.length
  const metrics=a.resting?[['Bag size',size&&size+' g'],['Price',priceLabel(x)]]:
@@ -373,6 +437,7 @@ function bagDetails(x,a){
  return '<div class="detailSheet bagSheet" tabindex="0" role=region aria-label="Coffee bag details">'+
  '<div class=detailDate>'+icon('bean')+joined([a.state,bagName(x)])+(a.rated?'<strong>'+esc(a.score)+'</strong>':'')+'</div>'+
  detailMetrics(metrics)+(size&&!a.resting?'<progress aria-label="Bag used" max="100" value="'+(a.done?100:Math.min(100,100*a.used/size))+'"></progress>':'')+
+ (n?bagAgeChart(x,a.list):'')+
  (x.notes?'<section><h3>Tasting notes</h3><p class=brewNote>'+esc(x.notes)+'</p></section>':'')+
  detailGroup('Coffee',origin)+detailGroup('Roast',roast)+detailGroup('Purchase',purchase)+productLink(x)+
  (remainingText(x,a)?'<p class=bagHint>'+esc(remainingText(x,a))+'</p>':'')+freezeInfo(x,a)+bestBrew(a)+radar(a.list)+
@@ -407,6 +472,7 @@ function openCoffee(id){
  if(!x)return go(2)
  const a=stats(x)
  show(esc(x.name||x.country),bagDetails(x,a))
+ wireAgeChart()
  modal.scrollTop=0
  $('#status').onclick=()=>{if(commit(logs,inventory.map(b=>b===x?{...b,closed:!a.done}:b))){bagView=a.done?'Open':'Finished';render();openCoffee(id)}}
  $('.bagSheet .deleteBag').onclick=()=>askDeleteBag(x)
