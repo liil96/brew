@@ -10,7 +10,7 @@ function openCopies(){
  return deviceDB
 }
 function localCopy(bags,brews){
- return {bags,brews,menus:customMenus,grinders:equipment.names}
+ return {bags,brews,wishlist,menus:customMenus,grinders:equipment.names}
 }
 async function snapshotLocal(data){
  try{
@@ -23,12 +23,12 @@ async function snapshotLocal(data){
   localStorage.removeItem('brewBackupWarning')
  }catch{try{localStorage.brewBackupWarning='Automatic copies unavailable. Export a backup to Files.'}catch{}}
 }
-function saveRecords(bags,brews){
- const previous=inventory.length||logs.length?localCopy(inventory,logs):null
+function saveRecords(bags,brews,wishesNext=wishlist){
+ const previous=wishlist.length||inventory.length||logs.length?localCopy(inventory,logs):null
  const gone={},ids=new Set(brews.map(x=>x.id))
  for(const row of logs)if(!ids.has(row.id))gone[row.id]=Date.now()
- localStorage.cremaJournalV4=JSON.stringify({bags,brews,deleted:gone})
- deleted=gone;inventory=bags;logs=brews
+ localStorage.cremaJournalV4=JSON.stringify({bags,brews,wishlist:wishesNext,deleted:gone})
+ wishlist=wishesNext;deleted=gone;inventory=bags;logs=brews
  if(previous)snapshotLocal(previous)
 }
 function changedSettings(){

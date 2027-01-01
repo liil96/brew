@@ -19,11 +19,12 @@ function fresh(){
  const vessel=lists.vessel?lists.vessel.find(o=>!o.hidden)?.value||'':'Hario V60'
  return {grinder,date:today(),vessel,ratio:17,dose:26.5,water:450.5,seconds:0}}
 function store(){try{localStorage.cremaDraft=JSON.stringify(d)}catch{alert('Browser storage unavailable. Export a backup before closing.')}}
-function commit(next,catalog=inventory){
+let wishlist=db?.wishlist||[]
+function commit(next,catalog=inventory,wishesNext=wishlist){
  try{
  const byId=new Map(catalog.map(x=>[x.bagId,x]))
  const brews=next.map(x=>({...x,...metaFrom(byId.get(x.bagId)||x)}))
- saveRecords(catalog,brews);return true
+ saveRecords(catalog,brews,wishesNext);queueMicrotask(checkRest);return true
  }catch{alert('Unable to save. Check browser storage.');return false}
 }
 const tabs=['New brew','Brews','Bags','Summary'],methods=['Washed','Natural','Honey','Anaerobic natural','Anaerobic washed','Carbonic maceration','Wet hulled','Pulped natural','Semi-washed','Thermal shock','Co-fermented','Experimental'],vessels=['Orea V4','Hario V60','Hario Neo','CAFEC Flower','NextLevel Pulsar','Hario Mugen','Chemex','AeroPress','Kalita Wave','Origami','French press','Espresso machine','Moka pot','Timemore cold brewer','Cold brew','Cezve']
@@ -177,6 +178,7 @@ function wireWhen(){
  }
 }
 function render(){
+checkRest()
 clearTimeout(expiryTimer)
 if(!page)syncLockedTime()
 $('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(page===i?'active':'')+'" '+(page===i?'aria-current=page ':'')+'onclick="go('+i+')">'+icon(['cup','book','bean','globe'][i])+t+'</button>').join('')
@@ -299,11 +301,12 @@ function brewDetails(x){
  detailGroup('Recipe',recipeRows)+detailGroup('Pour structure',pours.map(([k,v])=>[v,x[k]]))+detailGroup('My intake',personal)+radar([x])+
  (x.brewNotes?'<section><h3>Brew notes</h3><p class=brewNote>'+esc(x.brewNotes)+'</p></section>':'')+
  detailGroup('Next time',[['Change',x.nextTime]])+detailGroup('Coffee bag',bagRows)+'<small>'+esc(addedLabel(x))+'</small></div>'+
- '<div class=detailActions><button class=primary id=edit>Edit brew</button></div>'
+ '<div class=detailActions><button class=soft id=makeCard>Share brew card</button><button class=primary id=edit>Edit brew</button></div>'
 }
 function edit(id){
  const x=logs.find(x=>x.id===id)
  show(esc(x.name||x.country||'Coffee'),brewDetails(x))
+ $('#makeCard').onclick=()=>brewCard(x)
  $('#edit').onclick=()=>replaceDraft({...x,...coffeeMeta(x)})
 }
 function mergeBackups(data,current){
@@ -315,18 +318,21 @@ function mergeBackups(data,current){
  })
 }
 $('#settings').innerHTML=icon('gear')
-$('#settings').onclick=()=>{show('Settings',brewLocale.panel()+'<button class="soft customise" onclick="manageAll()">Customise menus</button>'+appearancePanel()+tastingSettings()+devicePanel()+'<button class=soft id=export>Export backup</button><p><label>Restore backup<input type=file accept=".json" id=restore></label></p>')
+$('#settings').onclick=()=>{show('Settings',brewLocale.panel()+'<button class="soft customise" onclick="manageAll()">Customise menus</button>'+appearancePanel()+restSettings()+tastingSettings()+devicePanel()+'<button class=soft id=export>Export backup</button><p><label>Restore backup<input type=file accept=".json" id=restore></label></p>')
 brewLocale.wire()
 wireAppearance()
 $('#tasteDefault').onchange=e=>{localStorage.brewTasteDelay=e.target.value}
 $('#export').onclick=()=>downloadCopy(localCopy(inventory,logs),today())
-$('#restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());const importedMenus=data.menus;const incoming=Array.isArray(data)?null:data.bags,imported=Array.isArray(data.grinders)?data.grinders:[]
+$('#restore').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());const importedMenus=data.menus,extra=data.wishlist||[]
+if(!Array.isArray(extra)||extra.some(x=>!x||typeof x.wid!=='string'||!x.wid||typeof x.name!=='string'||!x.name))throw Error()
+const combined=[...new Map([...extra,...wishlist].map(w=>[w.wid,w])).values()]
+const incoming=Array.isArray(data)?null:data.bags,imported=Array.isArray(data.grinders)?data.grinders:[]
 data=Array.isArray(data)?data:data.brews
 if(incoming&&(!Array.isArray(incoming)||!incoming.every(x=>Number.isSafeInteger(x.id)&&typeof x.bagId==='string'&&x.bagId)))throw Error()
 if(!Array.isArray(data)||!data.every(x=>x&&Number.isSafeInteger(x.id)&&Number.isInteger(x.seconds)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&!x.started&&x.vessel&&x.ratio))throw Error()
 const merged=mergeBackups(data,logs)
 const catalog=[...new Map([...(incoming?[]:catalogFrom(migrate(data))),...(incoming||[]),...inventory].map(b=>[b.bagId,b])).values()]
-if(confirm('Merge saved bags and '+count(data.length,'brew')+'? Existing entries will be kept.')&&commit(merged,catalog)){saveEquipment(uniqueNames([...equipment.names,...imported,...merged.map(x=>x.grinder)]),equipment.last);restoreMenus(importedMenus);modal.close();go(2)}}catch{alert('Choose a valid Brew or older Crema backup.')}}}
+if(confirm((extra.length?brewLocale.tr('Shopping wishlist')+' · '+extra.length+'\n':'')+'Merge saved bags and '+count(data.length,'brew')+'? Existing entries will be kept.')&&commit(merged,catalog,combined)){saveEquipment(uniqueNames([...equipment.names,...imported,...merged.map(x=>x.grinder)]),equipment.last);restoreMenus(importedMenus);modal.close();go(2)}}catch{alert('Choose a valid Brew or older Crema backup.')}}}
 const count=brewLocale.quant
 const fmt=v=>+v.toFixed(2)
 const joined=xs=>esc(xs.filter(Boolean).join(' · '))
@@ -437,6 +443,7 @@ function bagDetails(x,a){
  return '<div class="detailSheet bagSheet" tabindex="0" role=region aria-label="Coffee bag details">'+
  '<div class=detailDate>'+icon('bean')+joined([a.state,bagName(x)])+(a.rated?'<strong>'+esc(a.score)+'</strong>':'')+'</div>'+
  detailMetrics(metrics)+(size&&!a.resting?'<progress aria-label="Bag used" max="100" value="'+(a.done?100:Math.min(100,100*a.used/size))+'"></progress>':'')+
+ restTools(x,a)+detailGroup('Estimated finish date',[['Based on recent use',finishEstimate(x,a)]])+
  (n?bagAgeChart(x,a.list):'')+
  (x.notes?'<section><h3>Tasting notes</h3><p class=brewNote>'+esc(x.notes)+'</p></section>':'')+
  detailGroup('Coffee',origin)+detailGroup('Roast',roast)+detailGroup('Purchase',purchase)+productLink(x)+
@@ -501,7 +508,7 @@ function renderBags(){
  const states=['Open','Resting','Freezer','Finished']
  const inTab=(r,state)=>r.a.state===state||state==='Freezer'&&r.b.lots?.length
  const empty=['No open bags. Check Resting for unopened coffees.','No unopened bags. Add a bag and choose Resting.','Open a bag’s details to freeze it or store individual doses.','No finished bags yet.']
- main.innerHTML+='<div class=row><h2>Your coffees</h2><button class=primary onclick="editBag()">+ Add bag</button></div>'+searchTools(inventory,true)+'<div class=ranges role=tablist aria-label="Coffee bags">'+states.map(state=>'<button role=tab id="'+state.toLowerCase()+'Tab" aria-controls=bagList>'+state+' ('+rows.filter(r=>inTab(r,state)).length+')</button>').join('')+'</div><div id=bagList role=tabpanel></div>'
+ main.innerHTML+='<div class=row><h2>Your coffees</h2><button class=primary onclick="editBag()">+ Add bag</button></div><div class=journalTools><button class=soft onclick="directory()"><span>Roaster directory</span></button><button class=soft onclick="wishes()"><span>Shopping wishlist</span><b>'+wishlist.length+'</b></button></div>'+searchTools(inventory,true)+'<div class=ranges role=tablist aria-label="Coffee bags">'+states.map(state=>'<button role=tab id="'+state.toLowerCase()+'Tab" aria-controls=bagList>'+state+' ('+rows.filter(r=>inTab(r,state)).length+')</button>').join('')+'</div><div id=bagList role=tabpanel></div>'
  const tabs=states.map(state=>$('#'+state.toLowerCase()+'Tab'))
  function select(i){
  bagView=states[i]
@@ -521,6 +528,7 @@ function renderBags(){
 }
 function bagCard(b,a){
  const weight=bagValue(num(b.bagSize)),remaining=weight?fmt(Math.max(0,weight-a.used)):null
+ const finish=finishEstimate(b,a)
  const place=[b.region,b.name&&b.country].filter(Boolean).join(', ')
  const origin=joined([b.roaster,place])
  const roasted=b.roast&&dateText(b.roast)
@@ -534,10 +542,10 @@ function bagCard(b,a){
  (origin?'<span class=bagOrigin>'+origin+'</span>':'')+
  (b.notes?'<span class=bagFlavour>'+esc(b.notes)+'</span>':'')+
  '<span class=bagFacts>'+facts.filter(([,v])=>v).map(([label,v])=>'<span><small>'+label+'</small><b>'+esc(v)+'</b></span>').join('')+'</span>'+bar+
- '<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',!a.done&&targetText(b),!a.resting&&remainingText(b,a)])+'</span></button>')
+ '<span class=bagHint>'+joined([b.frozen?'Frozen '+dateText(b.frozen):b.lots?.length?frozenWeight(b)+' g frozen':'',!a.done&&targetText(b),!a.resting&&(finish?brewLocale.tr('Estimated finish date')+' · '+finish:remainingText(b,a))])+'</span></button>')
 }
 function addFromBrew(){editBag(!d.bagId&&!d.id?metaFrom(d):{},true)}
-function editBag(b={},back=false){
+function editBag(b={},back=false,wid=null){
  go(2)
  const bagInput=(k,t,p,type,wide)=>entry(k,t,p,type,wide,b)
  const canRest=!b.id||(!stats(b).done&&!stats(b).list.length)
@@ -568,7 +576,7 @@ function editBag(b={},back=false){
  x.price=x.price===''?null:num(x.price)
  x.bagSize=bagValue(num(x.bagSize))
  if(x.roast&&logs.some(y=>forCoffee(x,y)&&x.roast>y.date))return alert('The roast date must be on or before the first brew.')
- if(!commit(logs,[x,...inventory.filter(y=>!forCoffee(x,y))]))return
+ if(!commit(logs,[x,...inventory.filter(y=>!forCoffee(x,y))],wid?wishlist.filter(w=>w.wid!==wid):wishlist))return
  if(x.roaster&&customMenus.roaster&&!customMenus.roaster.some(o=>o.value.toLowerCase()===x.roaster.toLowerCase()))persistMenu('roaster',[{value:x.roaster},...customMenus.roaster])
  if(x.unopened||x.frozen){
  if(forCoffee(d,x)){Object.assign(d,metaFrom({}));store()}
@@ -992,6 +1000,154 @@ function spendSummary(){
  }).join('')+'</tbody></table><p>Spending counts each bag once on its purchase date. Brew cost uses the grams brewed during each period. These amounts overlap, so don’t add them together.</p></details>'+
  (missing.length?'<details class=compare><summary>Missing details · '+count(missing.length,'bag')+'</summary><p>Spending excludes bags without a price or purchase date. Brew costs need a price and bag weight.</p>'+missing.map(b=>'<button class=recipe onclick="editBag(inventory.find(b=>b.id==='+b.id+'))">'+esc(b.name||b.country)+'<small>'+joined([bagName(b),!priceKnown(b)&&'Add price',!b.purchased&&'Add purchase date',!bagValue(num(b.bagSize))&&'Add weight'])+'</small></button>').join('')+'</details>':'')+'</div>'
 }
+// Bag forecasts use calendar days, including days without a brew.
+function finishEstimate(b,a){
+ if(a.state!=='Open'||!b.bagSize)return ''
+ const end=today(),start=shiftDay(end,-29)
+ const rows=a.list.filter(x=>x.date>=start&&x.date<=end&&num(x.dose)>0)
+ const days=new Set(rows.map(x=>x.date))
+ const left=num(b.bagSize)-a.used-frozenWeight(b)
+ if(days.size<2||left<=0)return ''
+ const span=1+(Date.parse(end)-Date.parse([...days].sort()[0]))/86400000
+ const rate=rows.reduce((s,x)=>s+num(x.dose),0)/span
+ const n=Math.ceil(left/rate)
+ return n>0&&n<36500?dateText(shiftDay(end,n)):''
+}
+function readyDate(b){
+ const n=num(b.target)
+ return String(b.target??'').trim()&&Number.isInteger(n)&&n>=0&&n<=3650&&Number.isFinite(Date.parse(b.roast))?shiftDay(b.roast,n):''
+}
+function restTools(b,a){
+ if(a.state!=='Resting')return ''
+ const due=readyDate(b)
+ return '<section><h3>Resting reminder</h3>'+(due?'<b>'+dateText(due)+'</b>'+(due>today()?'<button class="soft journalWide" onclick="calendarRest('+b.id+')">Add to calendar</button>':''):'<p>Add a roast date and resting target to set a reminder.</p>')+'</section>'
+}
+function saveFile(blob,name){
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(blob);link.download=name;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+}
+function calendarRest(id){
+ const b=inventory.find(x=>x.id===id),date=readyDate(b).replaceAll('-','')
+ const name=Array.from(b.name||b.country||'Coffee').slice(0,45).join('').replace(/[\\;,]/g,'\\$&').replace(/[\r\n]/g,' ')
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+ const title=brewLocale.tr('Ready to brew')+' · '+name
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Brew//Rest//EN','BEGIN:VEVENT','UID:brew-'+id+'@brew.local','DTSTAMP:'+stamp,'DTSTART:'+date+'T090000','DTEND:'+date+'T091500','SUMMARY:'+title,'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0S','DESCRIPTION:'+title,'END:VALARM','END:VEVENT','END:VCALENDAR','']
+ saveFile(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}),'Brew-'+date+'.ics')
+}
+function restSettings(){
+ return '<h3>Resting reminders</h3><select aria-label="Resting reminders" onchange="localStorage.brewRestMode=this.value;checkRest()">'+options([['on','In Brew'],['off','Off']],localStorage.brewRestMode||'on')+'</select><p>Alerts appear when Brew is open. For a 9 AM calendar alert, open a resting bag and add it to your calendar.</p>'
+}
+function checkRest(){
+ const seen=JSON.parse(localStorage.brewRestSeen||'{}')
+ const due=localStorage.brewRestMode==='off'?[]:inventory.filter(b=>b.unopened&&!b.frozen&&readyDate(b)&&readyDate(b)<=today()&&seen[b.bagId]!==readyDate(b)&&stats(b).state==='Resting')
+ let box=$('#restAlert')
+ if(!due.length){box?.remove();return}
+ if(!box){box=document.createElement('aside');box.id='restAlert';box.setAttribute('role','status');main.before(box)}
+ const first=due[0],key=JSON.stringify(due.map(b=>[b.id,b.name,readyDate(b)]))
+ if(box.dataset.key===key)return
+ box.dataset.key=key
+ box.innerHTML='<button class=soft><span>Ready to brew</span><b translate=no>'+esc(first.name||first.country)+(due.length>1?' +'+(due.length-1):'')+'</b></button><button class=soft aria-label="Dismiss">×</button>'
+ box.firstChild.onclick=()=>openCoffee(first.id)
+ box.lastChild.onclick=()=>{seen[first.bagId]=readyDate(first);localStorage.brewRestSeen=JSON.stringify(seen);checkRest()}
+}
+const labelBag=b=>b.name||b.country||bagName(b)
+function journalRow(title,sub,value,action){
+ return '<button class=journalRow onclick="'+action+'"><span><b translate=no>'+esc(title)+'</b><small>'+esc(sub)+'</small></span><strong>'+esc(value)+'</strong> ›</button>'
+}
+function directory(){
+ const groups=new Map()
+ for(const b of inventory){
+  const name=String(b.roaster||'').trim().replace(/\s+/g,' '),key=name.toLowerCase()
+  if(!key)continue
+  if(!groups.has(key))groups.set(key,{name,bags:[]})
+  groups.get(key).bags.push(b)
+ }
+ show('Roaster directory','<div class=detailSheet><input type=search id=findRoaster placeholder="Roaster"><div id=roasterResults></div></div>')
+ const draw=()=>{
+  const q=$('#findRoaster').value.trim().toLowerCase()
+  $('#roasterResults').innerHTML=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).filter(g=>g.name.toLowerCase().includes(q)||g.bags.some(b=>labelBag(b).toLowerCase().includes(q))).map(({name,bags})=>{
+   const rows=bags.flatMap(b=>stats(b).list),prices=bags.filter(priceKnown)
+   const cost=prices.length?money(prices.reduce((s,b)=>s+num(b.price),0))+(prices.length<bags.length?' +':''):'—'
+   return '<details class=journalFold '+(q?'open':'')+'><summary><b translate=no>'+esc(name)+'</b><small>'+joined([count(bags.length,'bag'),count(rows.length,'brew'),starMean(rows),cost])+'</small></summary>'+bags.map(b=>{
+    const a=stats(b)
+    return journalRow(labelBag(b),[b.country,a.state,count(a.list.length,'brew'),priceLabel(b)].filter(Boolean).join(' · '),a.rated?'★ '+a.average:'','openCoffee('+b.id+')')
+   }).join('')+'</details>'
+  }).join('')||'<p>'+(groups.size?'No matching bags.':'Add a roaster to a coffee bag to start your directory.')+'</p>'
+ }
+ $('#findRoaster').oninput=draw;draw()
+}
+function starMean(rows){
+ const scores=rows.map(x=>ratingValue(x.brewRating)).filter(Boolean)
+ return scores.length?'★ '+fmt(scores.reduce((s,n)=>s+n,0)/scores.length):'—'
+}
+const wishFields=[['name','Coffee name'],['roaster','Roaster'],['country','Country'],['bagSize','Bag size (g)'],['price','Bag price (OMR)'],['productUrl','Coffee link'],['notes','Tasting notes']]
+function wishes(){
+ show('Shopping wishlist','<div class=detailSheet><button class="primary journalWide" onclick="wishEditor()">+ <span>Add coffee</span></button>'+ (wishlist.map((x,i)=>journalRow(x.name,[x.roaster,x.country,x.bagSize&&x.bagSize+' g'].filter(Boolean).join(' · '),priceLabel(x),'wishEditor('+i+')')).join('')||'<p>Save coffees here before buying them.</p>')+'</div>')
+}
+function wishEditor(i=-1){
+ const item=wishlist[i]||{}
+ show('Shopping wishlist','<form id=wishForm class=detailSheet>'+wishFields.map(([k,t])=>'<label>'+t+'<input name="'+k+'" '+(k==='name'?'required':'')+' value="'+esc(item[k])+'" '+(['bagSize','price'].includes(k)?'inputmode=decimal':'')+'></label>').join('')+productLink(item)+'<div class=journalTools><button type=button class=soft onclick="wishes()">Cancel</button><button class=primary>Save</button></div>'+(i>=0?'<button class="soft journalWide" type=button id=buyWish>Move to bags</button><button class="danger journalWide" type=button id=dropWish>Delete</button>':'')+'</form>')
+ const form=$('#wishForm')
+ function read(){
+  if(!form.reportValidity())return
+  const x=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]))
+  if(!x.name||x.bagSize&&!bagValue(num(x.bagSize))||x.price&&!/^([0-9]+([.,][0-9]{1,3})?|[.,][0-9]{1,3})$/.test(x.price)||x.productUrl&&!publicLink(x.productUrl))return alert(brewLocale.tr('Check the coffee name, weight, price and link.'))
+  x.productUrl=publicLink(x.productUrl)
+  return x
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const x=read()
+  if(!x)return
+  x.wid=item.wid||crypto.randomUUID()
+  if(commit(logs,inventory,[x,...wishlist.filter(w=>w!==item)])){render();wishes()}
+ }
+ if(i>=0){
+  $('#dropWish').onclick=()=>{if(confirm(brewLocale.tr('Delete')+' '+item.name+'?')&&commit(logs,inventory,wishlist.filter(w=>w!==item))){render();wishes()}}
+  $('#buyWish').onclick=()=>{const x=read();if(x){modal.close();editBag(x,false,item.wid)}}
+ }
+}
+function brewCard(x){
+ show('Share brew card','<div class=detailSheet><canvas id=recipeImage width=1080 height=1350></canvas></div><div class=detailActions><button class=soft id=saveImage disabled>Save PNG</button><button class=primary hidden id=shareImage>Share</button></div>')
+ const canvas=$('#recipeImage'),c=canvas.getContext('2d'),accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8de2bd'
+ const grad=c.createLinearGradient(0,0,1080,1350)
+ grad.addColorStop(0,'#253334');grad.addColorStop(1,'#0c1012')
+ c.fillStyle=grad;c.fillRect(0,0,1080,1350)
+ c.strokeStyle=accent;c.globalAlpha=.24;c.lineWidth=3
+ for(let r=120;r<600;r+=24){c.beginPath();c.ellipse(928,40,r,r*.56,-.43,0,2*Math.PI);c.stroke()}
+ c.globalAlpha=1
+ function draw(s,left,y,width,size,color='#f4faf8',bold=600){
+  c.fillStyle=color;c.textAlign='left'
+  do{c.font=bold+' '+size--+'px -apple-system, sans-serif'}while(c.measureText(s).width>width&&size>30)
+  c.fillText(s,left,y,width)
+ }
+ draw('Brew',74,110,400,60,accent)
+ if(ratingValue(x.brewRating))draw('★ '+x.brewRating+' / 5',800,110,210,52,accent)
+ draw(labelBag(x),74,296,930,88)
+ draw([x.roaster,x.region,x.country].filter(Boolean).join(' · '),74,362,930,40,'#ccdad7',400)
+ c.fillStyle='#ffffff12';c.beginPath();c.roundRect(64,432,952,216,38);c.fill()
+ ;[['Coffee',x.dose+' g'],['Ratio','1:'+x.ratio],['Water',x.water+' g']].forEach(([k,v],i)=>{
+  draw(brewLocale.tr(k),105+i*310,507,264,34,'#ccdad7',400)
+  draw(v,105+i*310,588,264,58,accent)
+ })
+ const pairs=[['Method',x.vessel],['Filter',x.filterType],['Grinder',[x.grinder,x.setting].filter(Boolean).join(' · ')],['Water recipe',[x.waterRecipe,x.tempC&&x.tempC+' °C'].filter(Boolean).join(' · ')],['Brew time',x.seconds>0&&parts(x.seconds).join(':')],['Bean rest',x.roast&&brewLocale.tr(restLabel(x))]].filter(r=>r[1])
+ pairs.forEach(([k,v],i)=>{
+  const y=748+i*100
+  c.fillStyle='#ffffff26';c.fillRect(74,y+32,930,2)
+  draw(brewLocale.tr(k),74,y,310,35,'#ccdad7',400);draw(v,410,y,594,41)
+ })
+ canvas.toBlob(blob=>{
+  if(!blob||!canvas.isConnected)return
+  const file=new File([blob],'Brew-recipe.png',{type:'image/png'})
+  $('#saveImage').disabled=false;$('#saveImage').onclick=()=>saveFile(file,file.name)
+  if(!navigator.canShare?.({files:[file]}))$('#shareImage').remove()
+  else {$('#shareImage').hidden=false;$('#shareImage').onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')saveFile(file,file.name)}}}
+ },'image/png')
+}
+
+setInterval(checkRest,60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRest()})
 wireSwipes()
 startLocal()
 render()

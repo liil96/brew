@@ -3665,6 +3665,134 @@ const labels={"Week starts on":["بداية الأسبوع","La semana empieza e
 }
 // Current tender codes from CLDR 49.1, restricted to Brew's supported currencies.
 const codes='OMR AED SAR QAR BHD KWD USD EUR GBP BRL NZD AUD CAD JPY CNY INR EGP JOD MXN COP ARS CLP PEN CHF TRY AFN ALL AMD AOA AWG AZN BAM BBD BDT BIF BMD BND BOB BSD BTN BWP BYN BZD CDF CRC CUP CVE CZK DJF DKK DOP DZD ERN ETB FJD FKP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR IQD IRR ISK JMD KES KGS KHR KMF KPW KRW KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MYR MZN NAD NGN NIO NOK NPR PAB PGK PHP PKR PLN PYG RON RSD RUB RWF SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TTD TWD TZS UAH UGX UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'.split(' ')
+Object.assign(labels,{
+ "Monthly coffee report": [
+  "تقرير القهوة الشهري",
+  "Informe mensual de café",
+  "Resoconto mensile del caffè",
+  "Relatório mensal de café"
+ ],
+ "Resting reminders": [
+  "تذكيرات إراحة البن",
+  "Avisos de reposo",
+  "Promemoria di riposo",
+  "Lembretes de descanso"
+ ],
+ "Resting reminder": [
+  "تذكير إراحة البن",
+  "Aviso de reposo",
+  "Promemoria di riposo",
+  "Lembrete de descanso"
+ ],
+ "Ready to brew": [
+  "جاهز للتحضير",
+  "Listo para preparar",
+  "Pronto da preparare",
+  "Pronto para preparar"
+ ],
+ "Add to calendar": [
+  "أضف إلى التقويم",
+  "Añadir al calendario",
+  "Aggiungi al calendario",
+  "Adicionar ao calendário"
+ ],
+ "In Brew": [
+  "داخل التطبيق",
+  "En Brew",
+  "In Brew",
+  "No Brew"
+ ],
+ "Alerts appear when Brew is open. For a 9 AM calendar alert, open a resting bag and add it to your calendar.": [
+  "تظهر التنبيهات عند فتح التطبيق. لتذكير الساعة ٩ صباحًا، افتح كيسًا في فترة الراحة وأضفه إلى التقويم.",
+  "Los avisos aparecen al abrir Brew. Para recibir un aviso a las 9, añade una bolsa en reposo al calendario.",
+  "Gli avvisi appaiono con Brew aperto. Per un avviso alle 9 aggiungi un sacchetto a riposo al calendario.",
+  "Os avisos aparecem ao abrir o Brew. Para um alerta às 9h, adicione um pacote em descanso ao calendário."
+ ],
+ "Add a roast date and resting target to set a reminder.": [
+  "أضف تاريخ التحميص ومدة الراحة لضبط التذكير.",
+  "Añade fecha de tueste y días de reposo para recibir un aviso.",
+  "Aggiungi data di tostatura e giorni di riposo per un avviso.",
+  "Adicione data de torra e dias de descanso para receber um aviso."
+ ],
+ "Estimated finish date": [
+  "تاريخ النفاد المتوقع",
+  "Fecha estimada de fin",
+  "Data di fine stimata",
+  "Previsão de término"
+ ],
+ "Based on recent use": [
+  "حسب الاستخدام الأخير",
+  "Según el consumo reciente",
+  "In base al consumo recente",
+  "Com base no uso recente"
+ ],
+ "Roaster directory": [
+  "دليل المحامص",
+  "Directorio de tostadores",
+  "Elenco torrefazioni",
+  "Diretório de torrefações"
+ ],
+ "Add a roaster to a coffee bag to start your directory.": [
+  "أضف محمصة إلى كيس البن لبدء الدليل.",
+  "Añade un tostador a una bolsa para empezar.",
+  "Aggiungi una torrefazione a un sacchetto per iniziare.",
+  "Adicione uma torrefação a um pacote para começar."
+ ],
+ "Shopping wishlist": [
+  "قائمة الأمنيات",
+  "Lista de deseos",
+  "Lista dei desideri",
+  "Lista de desejos"
+ ],
+ "Save coffees here before buying them.": [
+  "احفظ القهوة هنا قبل شرائها.",
+  "Guarda cafés aquí antes de comprarlos.",
+  "Salva qui i caffè prima di comprarli.",
+  "Salve cafés aqui antes de comprá-los."
+ ],
+ "Add coffee": [
+  "أضف قهوة",
+  "Añadir café",
+  "Aggiungi caffè",
+  "Adicionar café"
+ ],
+ "Move to bags": [
+  "نقل إلى الأكياس",
+  "Mover a bolsas",
+  "Sposta nei sacchetti",
+  "Mover para pacotes"
+ ],
+ "Check the coffee name, weight, price and link.": [
+  "تحقق من اسم القهوة والوزن والسعر والرابط.",
+  "Revisa el nombre, peso, precio y enlace.",
+  "Controlla nome, peso, prezzo e link.",
+  "Confira nome, peso, preço e link."
+ ],
+ "Share brew card": [
+  "مشاركة بطاقة التحضير",
+  "Compartir receta",
+  "Condividi ricetta",
+  "Compartilhar receita"
+ ],
+ "Share": [
+  "مشاركة",
+  "Compartir",
+  "Condividi",
+  "Compartilhar"
+ ],
+ "Busiest day": [
+  "أكثر الأيام تحضيرًا",
+  "Día con más preparaciones",
+  "Giorno più attivo",
+  "Dia mais ativo"
+ ],
+ "Days brewed": [
+  "أيام التحضير",
+  "Días de preparación",
+  "Giorni di preparazione",
+  "Dias de preparo"
+ ]
+})
 const languages={en:'English',ar:'العربية',es:'Español',it:'Italiano',pt:'Português (Brasil)'}
 let lang=localStorage.brewLanguage||'en',currency=localStorage.brewCurrency||'OMR'
 if(!Object.hasOwn(languages,lang))lang='en'

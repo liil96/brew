@@ -156,7 +156,7 @@ const dashboard=(()=>{
  function place(n,p){
   const list=p.list.filter(x=>originName(x)===n)
   const bags=new Map([...list,...p.bags.filter(x=>mapType==='Spending'&&originName(x)===n)].map(x=>[x.bagId,x]))
-  show(esc(n),'<div class=detailSheet>'+note(dateText(p.from)+' – '+dateText(p.to))+[...bags.values()].map(x=>{
+  show(esc(n),'<div class=detailSheet>'+note((p.days===1?dateText(p.from):dateText(p.from)+' – '+dateText(p.to)))+[...bags.values()].map(x=>{
    const b=inventory.find(y=>forCoffee(y,x)),set=list.filter(y=>forCoffee(y,x))
    return '<section><h2>'+esc(label(x))+'</h2>'+note([x.region,x.roaster,x.variety,x.method].filter(Boolean).join(' · '))+note([count(set.length,'brew'),stars(average(rated(set))),priceLabel(x)].filter(Boolean).join(' · '))+(b?'<button class=soft onclick="openCoffee('+b.id+')">View bag</button>':'')+set.map(recipe).join('')+'</section>'
   }).join('')+'</div>')
@@ -338,8 +338,34 @@ const dashboard=(()=>{
    '<div class=dsRecap><small>BREW   /   '+esc(monthName(month).toUpperCase())+'</small><h2>'+recapStats(month)[0][1]+' brews</h2>'+recapStats(month).slice(1).map(([k,v])=>'<div class=dsLine>'+k+'<b>'+esc(v)+'</b></div>').join('')+'</div>'+
    '<div class=dsActions><button class=primary id=shareMonth>Share recap</button><button class=soft id=downloadMonth>Save PNG</button></div>'+note('Full calendar month through today. Only these totals and your most used method appear on the image.')
  }
- async function shareMonth(download){
-  const m=month,canvas=document.createElement('canvas')
+ function report(m){
+  const p=monthData(m),prior=monthData(shiftDay(p.from,-1).slice(0,7))
+  const length=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate()
+  const previous=p.days<length&&prior.days>p.days?data(prior.from,shiftDay(prior.from,p.days-1)):prior
+  const days=Array.from({length},(_,i)=>shiftDay(p.from,i))
+  const totals=days.map(d=>p.list.filter(x=>x.date===d).length),max=Math.max(1,...totals)
+  const active=totals.filter(Boolean).length,delta=p.list.length-previous.list.length
+  const coffees=groups(p.list,x=>x.bagId).sort((a,b)=>b[1].length-a[1].length)
+  const chart='<div class=monthBars dir=ltr>'+totals.map((n,i)=>'<i title="'+esc(dateText(days[i])+' · '+count(n,'brew'))+'" style="height:'+Math.max(3,n*100/max)+'%;opacity:'+(n?1:days[i]>p.to ? .09 : .3)+'"></i>').join('')+'</div>'
+  const monthsAvailable=[...new Set([today().slice(0,7),m,...logs.map(x=>x.date?.slice(0,7)),...inventory.map(x=>x.purchased?.slice(0,7)),...Array.from({length:12},(_,i)=>new Date(Date.UTC(+today().slice(0,4),+today().slice(5,7)-1-i,1)).toISOString().slice(0,7))])].filter(s=>s&&/^\d{4}-(0[1-9]|1[012])$/.test(s)&&s<=today().slice(0,7)).sort().reverse()
+  show('Monthly coffee report','<div class="detailSheet reportSheet">'+select('reportMonth','Calendar month',monthsAvailable.map(k=>[k,monthName(k)]),m)+
+   '<div class=monthHero><b>'+count(p.list.length,'brew')+'</b><small>'+(p.days===1?dateText(p.from):dateText(p.from)+' – '+dateText(p.to))+'</small>'+chart+'<small>'+brewLocale.tr('Days brewed')+' · '+active+'</small><small>'+(active?maxLabel(totals,days):'')+'</small></div>'+
+   detailMetrics([['Coffee brewed',g(p.weight)],['Average rating',stars(p.score)],['Spent on bags',bagTotal(p)]])+
+   detailGroup('Month on month',[[(previous.days===prior.days?monthName(previous.from.slice(0,7)):previous.days===1?dateText(previous.from):dateText(previous.from)+' – '+dateText(previous.to)),count(previous.list.length,'brew')],['Change',(delta>0?'+':'')+delta]])+
+   detailGroup('Brewing insights',[...recapStats(m).slice(3,5),['Est. caffeine',mgLabel(p.caf)],['Est. caffeine / day',mgLabel(p.caf/p.days)],['Cost per brew',p.known.length?cash(p.cost/p.known.length):'—'],['Bags',count(p.bags.length,'bag')]])+
+   (coffees.length?'<section><h3>Your coffees</h3>'+coffees.map(([id,rows])=>{
+    const b=inventory.find(b=>b.bagId===id)
+    return journalRow(label(rows[0]),[rows[0].roaster,count(rows.length,'brew'),g(grams(rows))].filter(Boolean).join(' · '),starMean(rows),b?'openCoffee('+b.id+')':'edit('+rows[0].id+')')
+   }).join('')+'</section>':'')+radar(p.list)+'</div><div class=detailActions><button class=soft id=reportSave>Save PNG</button><button class=primary id=reportShare>Share recap</button></div>')
+  $('#reportMonth').onchange=e=>report(e.target.value)
+  $('#reportSave').onclick=()=>shareMonth(true,m)
+  $('#reportShare').onclick=()=>shareMonth(false,m)
+ }
+ function maxLabel(totals,days){
+  return brewLocale.tr('Busiest day')+' · '+dateText(days[totals.indexOf(Math.max(...totals))])+' · '+count(Math.max(...totals),'brew')
+ }
+ async function shareMonth(download,m=month){
+  const canvas=document.createElement('canvas')
   canvas.width=1080;canvas.height=1350
   const c=canvas.getContext('2d'),accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#8de2bd'
   c.fillStyle='#101516';c.fillRect(0,0,1080,1350)
@@ -399,7 +425,7 @@ const dashboard=(()=>{
   const root=$('#dashboard'),p=period()
   detailRows=[]
   const visible=order().filter(k=>!layout[tab]?.hidden?.includes(k))
-  root.innerHTML='<div class=dsToolbar>'+switches('tab',Object.keys(pages),tab)+'<div class=dsRange><button id=dsPeriod>'+icon('cal')+'<span>'+range+'<small>'+dateText(p.from)+' – '+dateText(p.to)+'</small></span>⌄</button><button class=soft id=dsLayout>Customise</button></div></div>'+
+  root.innerHTML='<div class=dsToolbar>'+switches('tab',Object.keys(pages),tab)+'<div class=dsRange><button id=dsPeriod>'+icon('cal')+'<span>'+range+'<small>'+(p.days===1?dateText(p.from):dateText(p.from)+' – '+dateText(p.to))+'</small></span>⌄</button><button class=soft id=dsLayout>Customise</button></div><button class=soft id=fullReport>Monthly coffee report</button></div>'+
    (visible.map(k=>'<section data-card="'+k+'" class="card dsCard '+(k==='atlas'?'atlas':'')+'"><h2>'+titles[k]+'</h2>'+cards[k](p)+'</section>').join('')||empty('All cards are hidden. Choose Customise to show them.'))
   root.querySelectorAll('.dsSegments').forEach(box=>{
    const active=box.querySelector('[aria-pressed=true]')
@@ -413,6 +439,7 @@ const dashboard=(()=>{
     range=el.dataset.range;month='';activityMonth='';remember('brewWindow',range);modal.close();paint()
    })
   }
+  $('#fullReport').onclick=()=>report(today().slice(0,7))
   $('#dsLayout').onclick=customise
   for(const [id,change] of Object.entries({dsFactor:v=>dimension=v,dsGrinder:v=>grinder=v,dsBag:v=>bag=v,dsPref:v=>pref=v,dsMonth:v=>month=v})){
    const el=$('#'+id)
